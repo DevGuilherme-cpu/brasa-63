@@ -340,4 +340,4 @@ export function rolagem(el, fn) {
 }
 
 export const faixa = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
-export { lerp };
+export { lerp, CAMADAS };

@@ -1,0 +1,54 @@
+/* Registradas como número, estas variáveis podem ter transição. O 3D lê os mesmos valores a cada quadro. */
+@property --open {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --frame {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 3;
+}
+
+.palco-burger {
+  position: relative;
+  container-type: size;
+  transition:
+    --open 0.9s var(--ease-corte),
+    --frame 0.9s var(--ease-corte);
+}
+.camadas {
+  position: absolute;
+  inset: 0;
+  /* Pixels por unidade da cena; o segundo termo garante a largura em tela estreita. */
+  --u: min(100cqh / var(--frame), 100cqw / 2.75);
+}
+.camadas img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(2.8 * var(--u));
+  max-width: none;
+  height: auto;
+  user-select: none;
+  transform: translate(-50%, -50%) translateY(calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u)));
+}
+.camadas-no-chao img {
+  top: calc(100% - 0.12 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palco-burger {
+    transition: none;
+  }
+}
+
+/* Card do cardápio: a mesma escala para todos, e as camadas se afastam ao passar o mouse. */
+.corte {
+  --frame: 3.05;
+  --open: 0;
+  transition-duration: var(--duracao-lenta);
+}
+:is(a:hover, a:focus-visible) > .corte {
+  --open: 0.3;
+}

@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@layer base {
+  html {
+    background: var(--color-carvao);
+    color: var(--color-creme);
+    scrollbar-color: var(--color-grelha) var(--color-carvao);
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-chama);
+    outline-offset: 4px;
+  }
+  button,
+  [role='button'],
+  label:has(input[type='radio']) {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  main:focus,
+  [tabindex='-1']:focus {
+    outline: none;
+  }
+}
+
+@layer components {
+  .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.25rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--color-creme);
+    color: var(--color-tinta);
+    font-weight: 600;
+    text-align: center;
+    transition-property: background-color, color, border-color;
+    transition-duration: 200ms;
+  }
+  .botao:hover:not(:disabled) {
+    background: var(--color-chama);
+  }
+  .botao:disabled {
+    background: var(--color-ferro);
+    color: var(--color-cinza);
+  }
+  .botao-linha {
+    background: transparent;
+    color: var(--color-creme);
+    border: 1px solid var(--color-apagado);
+  }
+  .botao-linha:hover:not(:disabled) {
+    background: transparent;
+    border-color: var(--color-chama);
+    color: var(--color-chama);
+  }
+  .botao-linha:disabled {
+    background: transparent;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-color: var(--color-apagado);
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color 200ms;
+  }
+  .link:hover {
+    text-decoration-color: var(--color-chama);
+  }
+  .campo {
+    width: 100%;
+    min-height: 3.25rem;
+    padding: 0.6rem 0.9rem;
+    background: var(--color-ferro);
+    border: 1px solid var(--color-apagado);
+    color: var(--color-creme);
+    color-scheme: dark;
+  }
+  .campo[aria-invalid='true'] {
+    border-color: var(--color-erro);
+  }
+
+  /* A luz de brasa da direção A: o chão da página está quente. */
+  .brasa {
+    background: radial-gradient(60% 100% at 50% 100%, rgb(255 90 31 / 0.3), rgb(255 90 31 / 0.09) 45%, transparent 72%);
+  }
+  /* A mesma luz atrás de um burger, sem encostar na borda da caixa. */
+  .brasa-atras {
+    position: absolute;
+    inset: 35% 0 -8%;
+    background: radial-gradient(closest-side, rgb(255 90 31 / 0.26), rgb(255 90 31 / 0.08) 55%, transparent);
+  }
+}
+
+@layer utilities {
+  .ferro-quente {
+    color: transparent;
+    background: linear-gradient(var(--color-brasa) 10%, var(--color-chama) 62%, #fff3cf 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+  }
+}

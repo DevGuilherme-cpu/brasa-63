@@ -1,0 +1,25 @@
+{% extends "admin/base.html" %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block branding %}
+<div id="site-name"><a href="{% url 'admin:index' %}">{{ site_header }}</a></div>
+{% if user.is_anonymous %}{% include "admin/color_theme_toggle.html" %}{% endif %}
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  /* Cores da casa, com o tema claro e o escuro do Django preservados. */
+  html:root, html[data-theme] {
+    --primary: #2b211b; --secondary: #1c1613; --accent: #ffb347; --primary-fg: #f4e8d2;
+    --header-bg: #080808; --header-color: #f4e8d2; --header-branding-color: #ffb347; --header-link-color: #f4e8d2;
+    --breadcrumbs-bg: #1c1613; --breadcrumbs-fg: #c9bba6; --breadcrumbs-link-fg: #f4e8d2;
+    --button-bg: #b23c0e; --button-hover-bg: #8f2f0a; --default-button-bg: #b23c0e; --default-button-hover-bg: #8f2f0a;
+  }
+  html[data-theme="light"], html[data-theme="auto"] { --link-fg: #9c3509; --link-hover-color: #6d2405; --link-selected-fg: #9c3509; }
+  html[data-theme="dark"] { --link-fg: #ffb347; --link-hover-color: #ffd08a; --link-selected-fg: #ffb347; }
+  @media (prefers-color-scheme: dark) {
+    html[data-theme="auto"] { --link-fg: #ffb347; --link-hover-color: #ffd08a; --link-selected-fg: #ffb347; }
+  }
+</style>
+{% endblock %}

@@ -1,0 +1,133 @@
+import {
+  Component,
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
+import { GAP, SPRITE, stack, type Layer } from './burger';
+import './stage.css';
+
+const BurgerCanvas = lazy(() => import('./BurgerCanvas'));
+
+/** Sem WebGL, com WebGL por software ou com movimento reduzido, ficam as imagens estáticas. */
+let supported: boolean | undefined;
+function canUse3D() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  if (supported === undefined) {
+    const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    // O Chrome não avisa que desenha pelo processador: só o nome da placa denuncia.
+    const info = gl?.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    supported = gl !== null && !/swiftshader|llvmpipe|softpipe|basic render/i.test(renderer);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+  return supported;
+}
+
+class Fallback extends Component<{ onError: () => void; children: ReactNode }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onError();
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+interface SpritesProps {
+  layers: Layer[];
+  /** Apoia o burger na base da caixa em vez de centralizar. */
+  grounded?: boolean;
+  className?: string;
+}
+
+/** O burger em imagens, uma por camada, na mesma escala e luz do 3D. Serve para qualquer receita. */
+export function BurgerSprites({ layers, grounded = false, className = '' }: SpritesProps) {
+  const { bases, height } = stack(layers.map((layer) => layer.key));
+  return (
+    <div className={`camadas ${grounded ? 'camadas-no-chao' : ''} ${className}`} aria-hidden="true">
+      {layers.map(({ id, key }, i) => (
+        <img
+          key={id}
+          src={`/layers/${key}.webp`}
+          alt=""
+          width={800}
+          height={400}
+          draggable={false}
+          style={
+            {
+              '--y': (bases[i] ?? 0) - (grounded ? 0 : height / 2) + SPRITE.height / 2 - SPRITE.base,
+              '--vao': (grounded ? i : i - (layers.length - 1) / 2) * GAP,
+            } as CSSProperties
+          }
+        />
+      ))}
+    </div>
+  );
+}
+
+interface StageProps {
+  layers: Layer[];
+  label: string;
+  open: number;
+  frame: number;
+  /** Arrastar gira. */
+  drag?: boolean;
+  /** Peças novas caem na pilha. */
+  drop?: boolean;
+  embers?: boolean;
+  className?: string;
+}
+
+export function BurgerStage({
+  layers,
+  label,
+  open,
+  frame,
+  drag = false,
+  drop = false,
+  embers = false,
+  className = '',
+}: StageProps) {
+  const [use3D, setUse3D] = useState(canUse3D);
+  const [ready, setReady] = useState(false);
+  const turn = useRef(0);
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.buttons & 1) turn.current += event.movementX * 0.012;
+  };
+  return (
+    <div
+      role="img"
+      aria-label={label}
+      className={`palco-burger ${drag && use3D ? 'cursor-grab touch-pan-y active:cursor-grabbing' : ''} ${className}`}
+      style={{ '--open': open, '--frame': frame } as CSSProperties}
+      onPointerDown={drag ? (event) => event.currentTarget.setPointerCapture(event.pointerId) : undefined}
+      onPointerMove={drag ? onPointerMove : undefined}
+    >
+      <BurgerSprites layers={layers} className={use3D && ready ? 'invisible' : ''} />
+      {use3D && (
+        <Fallback onError={() => setUse3D(false)}>
+          <Suspense>
+            <div className={ready ? 'absolute inset-0' : 'absolute inset-0 opacity-0'}>
+              <BurgerCanvas
+                layers={layers}
+                turn={turn}
+                drop={drop}
+                embers={embers}
+                onReady={() => setReady(true)}
+                onLost={() => setUse3D(false)}
+              />
+            </div>
+          </Suspense>
+        </Fallback>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,165 @@
+/* O título é a receita: cada palavra fica na altura da sua camada.
+   --open e --frame têm transição (three/stage.css); palavras, imagens e 3D leem os mesmos valores. */
+.palco {
+  position: relative;
+  height: 640vh;
+}
+/* Espelha a brasa da cena para baixo, sem emenda reta quando ela sai da tela. */
+.palco::after {
+  content: '';
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 55svh;
+  background: radial-gradient(60% 100% at 50% 0, rgb(255 90 31 / 0.3), rgb(255 90 31 / 0.09) 45%, transparent 72%);
+  pointer-events: none;
+}
+.cena {
+  --caixa: min(100vw, 92svh);
+  --u: min(100svh / var(--frame), var(--caixa) / 2.75);
+  --frame: 6.1;
+  --x: 8vw;
+  --sobe: -3svh;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  transition:
+    --open 0.9s var(--ease-corte),
+    --frame 0.9s var(--ease-corte);
+}
+.cena[data-fase='fecho'] {
+  --frame: 3.4;
+  --x: 20vw;
+}
+.cena .palco-burger {
+  --open: inherit !important;
+  --frame: inherit !important;
+  transition: none;
+  height: 100%;
+}
+.cena-burger {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: var(--caixa);
+  transform: translate(calc(-50% + var(--x)), calc(-1 * var(--sobe)));
+  transition: transform 0.9s var(--ease-corte);
+}
+.cena-brasa {
+  position: absolute;
+  inset: 45% 0 0;
+  opacity: 0.75;
+  transition: opacity 0.9s;
+}
+.cena[data-fase='camadas'] .cena-brasa {
+  opacity: 0.4;
+}
+.cena[data-fase='fecho'] .cena-brasa {
+  opacity: 1;
+}
+
+.pilha {
+  position: absolute;
+  inset: 0;
+  font-size: 9.4svh;
+  transition: opacity 0.35s;
+}
+.pilha span,
+.nota {
+  position: absolute;
+  top: 50%;
+  --alto: calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u) - var(--sobe));
+}
+.pilha span {
+  left: var(--spacing-margem);
+  padding-block: 0.08em;
+  white-space: nowrap;
+  transform-origin: 0 50%;
+  transform: translateY(calc(-50% + var(--alto))) scaleY(calc(0.16 + 0.84 * var(--open)));
+}
+.cena[data-fase='camadas'] .pilha span:not(.ferro-quente) {
+  color: var(--color-apagado);
+}
+.cena[data-fase='fecho'] .pilha {
+  opacity: 0;
+}
+
+.nota {
+  right: var(--spacing-margem);
+  width: min(23ch, 22vw);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  opacity: 0;
+  transition: opacity 0.3s;
+  transform: translateY(min(calc(-50% + var(--alto)), 50svh - 100% - 2rem));
+}
+.nota-ativa {
+  opacity: 1;
+}
+.abertura,
+.fecho {
+  position: absolute;
+  bottom: 9svh;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
+}
+.abertura {
+  right: var(--spacing-margem);
+  width: min(27ch, 24vw);
+}
+.abertura p {
+  margin-bottom: 1.4rem;
+  font-size: var(--text-lg);
+  line-height: 1.45;
+}
+.fecho {
+  left: var(--spacing-margem);
+}
+.cena[data-fase='abertura'] .abertura,
+.cena[data-fase='fecho'] .fecho {
+  visibility: visible;
+  opacity: 1;
+}
+
+@media (max-width: 899px) {
+  .cena {
+    --frame: 9;
+    --x: 23vw;
+    --sobe: 10svh;
+  }
+  .cena[data-fase='fecho'] {
+    --frame: 5.4;
+    --x: 0vw;
+  }
+  .pilha {
+    font-size: min(5.4svh, 12vw);
+  }
+  .nota {
+    left: var(--spacing-margem);
+    top: auto;
+    bottom: 5svh;
+    width: auto;
+    transform: none;
+  }
+  .abertura {
+    left: var(--spacing-margem);
+    width: auto;
+    bottom: 4svh;
+  }
+  .abertura p {
+    font-size: var(--text-base);
+    margin-bottom: 0.9rem;
+  }
+  .fecho {
+    bottom: 5svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cena,
+  .cena * {
+    transition: none !important;
+  }
+}

@@ -46,7 +46,6 @@ Conferidas no npm e no PyPI em 30/12/2026.
 | TypeScript | **6.0.3** | a 7.1 existe, mas o typescript-eslint 8.79 exige `<6.1` |
 | Vite / Vitest / ESLint | 8.4.6 / 5.1.2 / 10.17 | |
 | three / R3F / drei | 0.188 / 9.8.2 / 10.7.9 | |
-| @react-three/rapier | 2.2.0 | física do "Monte seu burger" |
 | GSAP / @gsap/react / Lenis | 3.15.1 / 2.1.2 / 1.3.32 | |
 | Tailwind | 4.3.5 | |
 | React Router / TanStack Query / Zustand | 8.5.5 / 5.109 / 5.1.1 | rotas, dados do servidor, carrinho |

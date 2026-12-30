@@ -1,0 +1,169 @@
+import { PerformanceMonitor, useGLTF } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { AdditiveBlending, MathUtils, type Group, type ShaderMaterial } from 'three';
+import { ELEVATION, FOV, layerY, stack, WIDTH, type Layer } from './burger';
+import { Lights } from './lights';
+
+const MODEL = '/models/burger.glb';
+useGLTF.preload(MODEL, false);
+
+export interface CanvasProps {
+  layers: Layer[];
+  /** Ângulo pedido por quem arrasta. Referência, para não renderizar o React a cada movimento. */
+  turn: { current: number };
+  drop: boolean;
+  embers: boolean;
+  onReady: () => void;
+  /** A placa de vídeo derrubou a cena: voltam as imagens. */
+  onLost: () => void;
+}
+
+function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'onLost'>) {
+  const { nodes } = useGLTF(MODEL, false);
+  const { gl, camera } = useThree();
+  const sizes = useMemo(() => stack(layers.map((layer) => layer.key)), [layers]);
+  // As peças repetidas dividem geometria e material; só a posição é própria.
+  const objects = useMemo(() => layers.map(({ id, key }) => ({ id, object: nodes[key]?.clone() })), [layers, nodes]);
+  const groups = useRef(new Map<string, { group: Group; speed: number }>());
+  // A abertura e o quadro vêm do CSS (stage.css): textos, imagens e 3D seguem a mesma transição.
+  const css = useMemo(() => getComputedStyle(gl.domElement), [gl]);
+  const state = useRef({ frames: 0, spin: 0, turn: 0, px: 0, py: 0 });
+  const pointer = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      pointer.current.x = event.clientX / innerWidth - 0.5;
+      pointer.current.y = event.clientY / innerHeight - 0.5;
+    };
+    addEventListener('pointermove', move, { passive: true });
+    return () => removeEventListener('pointermove', move);
+  }, []);
+
+  useFrame(({ size }, delta) => {
+    const dt = Math.min(delta, 0.05);
+    const s = state.current;
+    const open = Number(css.getPropertyValue('--open'));
+    s.spin += dt * 0.2;
+    s.turn = MathUtils.damp(s.turn, turn.current, 8, dt);
+    s.px = MathUtils.damp(s.px, pointer.current.x, 4, dt);
+    s.py = MathUtils.damp(s.py, pointer.current.y, 4, dt);
+
+    layers.forEach(({ id }, i) => {
+      const entry = groups.current.get(id);
+      if (!entry) return;
+      const { group } = entry;
+      const target = layerY(sizes, i, open);
+      if (drop && s.frames > 0) {
+        // Mola amortecida: a peça nova cai de cima e as outras cedem um pouco.
+        entry.speed += ((target - group.position.y) * 130 - entry.speed * 17) * dt;
+        group.position.y += entry.speed * dt;
+      } else {
+        group.position.y = target;
+      }
+      group.rotation.y = s.spin + s.turn + i * 0.12 * open + s.px * 0.9;
+    });
+
+    const frame = Math.max(Number(css.getPropertyValue('--frame')), (WIDTH * size.height) / size.width);
+    const distance = frame / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
+    const elevation = ELEVATION + s.py * 0.12;
+    camera.position.set(0, Math.sin(elevation) * distance, Math.cos(elevation) * distance);
+    camera.lookAt(0, 0, 0);
+    if (++s.frames === 2) onReady();
+  });
+
+  return objects.map(
+    ({ id, object }) =>
+      object && (
+        <group
+          key={id}
+          position={[0, 3.2, 0]}
+          ref={(group) => {
+            if (group) groups.current.set(id, { group, speed: 0 });
+            else groups.current.delete(id);
+          }}
+        >
+          <primitive object={object} />
+        </group>
+      ),
+  );
+}
+
+const EMBERS = 46;
+function Embers() {
+  const material = useRef<ShaderMaterial>(null);
+  const { positions, phases, uniforms } = useMemo(() => {
+    // Sequência de razão áurea: espalha sem sorteio, igual em toda carga.
+    const spread = (i: number, k: number) => (i * k) % 1;
+    return {
+      positions: Float32Array.from({ length: EMBERS * 3 }, (_, n) => {
+        const i = Math.floor(n / 3) + 1;
+        return [(spread(i, 0.618) - 0.5) * 4.4, spread(i, 0.755) * 6, (spread(i, 0.57) - 0.5) * 2.5][n % 3] ?? 0;
+      }),
+      phases: Float32Array.from({ length: EMBERS }, (_, i) => spread(i + 1, 0.381)),
+      uniforms: { t: { value: 0 } },
+    };
+  }, []);
+  useFrame((_, dt) => {
+    if (material.current) material.current.uniforms.t!.value += Math.min(dt, 0.05);
+  });
+  return (
+    <points>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+        <bufferAttribute attach="attributes-phase" args={[phases, 1]} />
+      </bufferGeometry>
+      <shaderMaterial
+        ref={material}
+        transparent
+        depthWrite={false}
+        blending={AdditiveBlending}
+        uniforms={uniforms}
+        vertexShader={`attribute float phase; uniform float t; varying float v;
+          void main(){ vec3 p = position; float life = fract(p.y/6. + t*(.03+phase*.05));
+            p.y = life*6. - 3.; p.x += sin(t*(.4+phase)+phase*40.)*.28;
+            v = smoothstep(0.,.1,life)*(1.-smoothstep(.35,.95,life))*(.55+.45*sin(t*(3.+phase*5.)+phase*90.));
+            gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize = 2.+phase*4.; }`}
+        fragmentShader={`varying float v; void main(){ float d = length(gl_PointCoord-.5);
+          gl_FragColor = vec4(mix(vec3(1.,.28,.05), vec3(1.,.75,.35), smoothstep(.3,.0,d)), smoothstep(.5,.0,d)*v); }`}
+      />
+    </points>
+  );
+}
+
+export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps) {
+  const wrapper = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(true);
+  // Começa no meio e sobe ou desce conforme a máquina aguenta, em passos largos: cada troca custa um tranco.
+  const [quality, setQuality] = useState(0.5);
+  useEffect(() => {
+    const observer = new IntersectionObserver((entries) => setVisible(entries.at(-1)?.isIntersecting ?? true));
+    if (wrapper.current) observer.observe(wrapper.current);
+    return () => observer.disconnect();
+  }, []);
+  const ceiling = Math.min(window.devicePixelRatio, 1.5);
+  return (
+    <div ref={wrapper} className="absolute inset-0">
+      <Canvas
+        dpr={MathUtils.lerp(Math.min(ceiling, 0.8), ceiling, quality)}
+        frameloop={visible ? 'always' : 'never'}
+        camera={{ fov: FOV, near: 1, far: 120, position: [0, 0, 40] }}
+        gl={{ antialias: true, alpha: true, stencil: false, powerPreference: 'high-performance' }}
+        onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost)}
+      >
+        <PerformanceMonitor
+          bounds={(refresh) => (refresh > 90 ? [55, 85] : [52, 58])}
+          factor={0.5}
+          step={0.25}
+          flipflops={3}
+          onChange={({ factor }) => setQuality(factor)}
+        />
+        <Lights />
+        <Suspense>
+          <Burger {...burger} />
+          {embers && <Embers />}
+        </Suspense>
+      </Canvas>
+    </div>
+  );
+}
