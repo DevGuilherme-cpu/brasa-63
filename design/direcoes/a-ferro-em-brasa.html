@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direção A: Ferro em brasa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Albert+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="comum.css">
+<style>
+  body { font-family: "Albert Sans", sans-serif; }
+  .ferro { font-family: "Anybody", sans-serif; font-weight: 900; font-stretch: 100%; line-height: .8; letter-spacing: -.02em; }
+  .marca { font-size: 22px; }
+  .palco { height: 760vh; }
+
+  /* A palavra é a grelha: metal quente embaixo, frio em cima. O ponteiro aquece. */
+  .grelha { position: absolute; left: 0; right: 0; bottom: 4svh; text-align: center; }
+  .grelha span {
+    display: inline-block; white-space: nowrap; padding: .06em .04em .1em;
+    --x: 50%; --calor: 1;
+    background:
+      radial-gradient(circle 34vw at var(--x) 60%, #fff3cf 0, #ffb347 22%, #ff5a1f 48%, transparent 78%),
+      linear-gradient(#3a1a0e 8%, #8a2a0d 40%, #e8480f 74%, #ffae45 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 5vw rgb(255 80 20 / .42));
+    transition: opacity .28s, transform .5s cubic-bezier(.2,.9,.3,1);
+  }
+  .grelha span.troca { opacity: 0; transform: translateY(.12em); transition-duration: .12s; }
+
+  .abertura, .ficha { position: absolute; left: var(--margem); z-index: 2; transition: opacity .3s; }
+  .abertura { top: 17svh; max-width: 25ch; }
+  .abertura h1 { font: 600 clamp(24px, 2.3vw, 36px)/1.2 "Albert Sans", sans-serif; text-wrap: balance; }
+  .abertura p { color: var(--cinza); margin: 14px 0 26px; }
+  .ficha { top: 30svh; width: min(30ch, 78vw); font-size: 20px; line-height: 1.45; opacity: 0; }
+  .botao { display: inline-block; background: var(--brasa); color: #180701; font-weight: 600; text-decoration: none; padding: 15px 26px; border-radius: 3px; transition: background .2s; }
+  .botao:hover { background: #ffb347; }
+
+  .cardapio { padding: 18vh var(--margem) 12vh; }
+  .cardapio li { border-bottom: 2px solid var(--ferro); }
+  .cardapio li a { display: grid; grid-template-columns: 1fr minmax(0, 34ch) auto; gap: 8px 40px; align-items: center; text-decoration: none; padding: 26px 0; }
+  .cardapio .nome { font-size: clamp(38px, 7.6vw, 122px); font-stretch: 75%; line-height: .95; color: #ad6243; transition: color .25s, font-stretch .45s cubic-bezier(.2,.9,.3,1); }
+  .cardapio li a:is(:hover, :focus-visible) .nome { font-stretch: 112%; color: var(--brasa); }
+  .cardapio .desc { color: var(--cinza); }
+  .cardapio .preco { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  footer { padding: 6vh var(--margem); display: flex; flex-wrap: wrap; gap: 28px 60px; align-items: center; justify-content: space-between; }
+
+  @media (max-width: 899px) {
+    .abertura { top: 12svh; } .ficha { top: 12svh; font-size: 18px; }
+    .grelha { bottom: 7svh; }
+    .cardapio li a { grid-template-columns: 1fr auto; } .cardapio .desc { grid-row: 2; grid-column: 1 / -1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .grelha span, .cardapio .nome { transition: none; } }
+  .oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="marca ferro" href="#">Brasa 63</a>
+  <nav><a href="#cardapio">Cardápio</a><a href="#">Monte seu burger</a><a href="#">Reservas</a><a href="#">Carrinho</a></nav>
+</header>
+
+<main>
+  <section class="palco" id="palco">
+    <div class="cena">
+      <div class="grelha ferro" aria-hidden="true"><span id="palavra">BRASA</span></div>
+      <canvas id="c" role="img" aria-label="Hambúrguer em 3D sobre a palavra Brasa incandescente"></canvas>
+      <div class="abertura" id="abertura">
+        <h1>Hambúrguer artesanal feito na brasa, em Palmas.</h1>
+        <p>Fogo de lenha, carne moída no dia e crosta de verdade.</p>
+        <a class="botao" href="#cardapio">Ver cardápio</a>
+      </div>
+      <p class="ficha" id="ficha" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="cardapio" id="cardapio">
+    <ul>
+      <li><a href="#"><span class="nome ferro">Brasa 63</span><span class="desc">Carne de 180 g, queijo, bacon, alface, tomate e cebola roxa.</span><span class="preco">R$ 42</span></a></li>
+      <li><a href="#"><span class="nome ferro">Jalapão</span><span class="desc">Carne de sol desfiada, queijo coalho tostado e manteiga de garrafa.</span><span class="preco">R$ 46</span></a></li>
+      <li><a href="#"><span class="nome ferro">Cerrado</span><span class="desc">Carne de 180 g, maionese de pequi e cebola na brasa.</span><span class="preco">R$ 44</span></a></li>
+      <li><a href="#"><span class="nome ferro">Taquaruçu</span><span class="desc">Cogumelo grelhado, queijo e alface. Sem carne.</span><span class="preco">R$ 39</span></a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p class="aviso">Brasa 63 é um restaurante fictício, criado como demonstração. Nenhum pedido ou pagamento é real.</p>
+  <a class="botao" href="#">Reservar mesa</a>
+</footer>
+
+<script src="burger.bundle.js"></script>
+<script>
+  // [camada, palavra na grelha, texto]
+  const passos = [
+    [7, 'COROA', 'Pão de batata, pincelado com manteiga e tostado do lado de dentro.'],
+    [6, 'CEBOLA', 'Roxa, em anéis finos. Fica no gelo para perder o ardor e ganhar estalo.'],
+    [5, 'TOMATE', 'Cortado na hora do pedido, com sal só no fim.'],
+    [4, 'ALFACE', 'Seca folha por folha, para não molhar o pão.'],
+    [3, 'BACON', 'Defumado e terminado na grelha, até a borda quebrar.'],
+    [2, 'QUEIJO', 'Entra com a carne ainda no fogo e derrete no calor dela.'],
+    [1, 'CARNE', '180 g moídos no dia. Vira uma vez só, para criar crosta.'],
+    [0, 'BASE', 'Mais grossa que a de cima, para aguentar o suco até a última mordida.'],
+  ];
+  const palavra = document.getElementById('palavra'), ficha = document.getElementById('ficha'), abertura = document.getElementById('abertura');
+  let atual = 'BRASA';
+
+  function caber() {
+    palavra.style.fontSize = '100px';
+    const largura = palavra.getBoundingClientRect().width;
+    const max = innerHeight * (innerWidth < 900 ? .2 : .36);
+    palavra.style.fontSize = Math.min((innerWidth * .94 / largura) * 100, max) + 'px';
+  }
+  function escrever(txt) {
+    if (txt === atual) return;
+    atual = txt; palavra.classList.add('troca');
+    setTimeout(() => { palavra.textContent = atual; caber(); palavra.classList.remove('troca'); }, 130);
+  }
+  document.fonts.ready.then(() => { caber(); dispatchEvent(new Event('scroll')); }); addEventListener('resize', caber);
+  addEventListener('pointermove', (e) => palavra.style.setProperty('--x', ((e.clientX - palavra.offsetLeft) / palavra.offsetWidth * 100) + '%'), { passive: true });
+
+  // Altura em que a base do burger encosta no topo da palavra, em qualquer tela.
+  const assentar = (quadro) => .51 + .885 / Math.max(quadro, 2.75 * innerHeight / innerWidth) - palavra.offsetTop / innerHeight - palavra.parentElement.offsetTop / innerHeight;
+
+  const cena = Brasa.montar(document.getElementById('c'), { luz: 'baixo', elevacao: .12, vao: innerWidth < 900 ? 3.6 : 2.2, brasas: 110 });
+  Brasa.rolagem(document.getElementById('palco'), (p) => {
+    const cel = innerWidth < 900, dentro = p > .07 && p < .9;
+    const i = Math.min(7, Math.floor(Brasa.faixa(p, .1, .88) * 8));
+    Object.assign(cena.alvo, dentro
+      ? { abrir: 1, foco: passos[i][0], quadro: cel ? 4.6 : 3.6, x: cel ? 0 : .06, y: cel ? .06 : .13 }
+      : { abrir: 0, foco: null, quadro: cel ? 5 : 3.9, x: cel ? 0 : .06, y: assentar(cel ? 5 : 3.9) });
+    abertura.style.opacity = p < .05 ? 1 : 0; abertura.style.visibility = p < .06 ? 'visible' : 'hidden';
+    ficha.style.opacity = dentro ? 1 : 0;
+    if (dentro && ficha.dataset.i !== String(i)) { ficha.dataset.i = i; ficha.innerHTML = `<span class="oculto">${passos[i][1].toLowerCase()}: </span>${passos[i][2]}`; }
+    escrever(dentro ? passos[i][1] : 'BRASA');
+  });
+</script>
+</body>
+</html>

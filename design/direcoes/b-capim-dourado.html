@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direção B: Capim dourado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Forum&family=Instrument+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="comum.css">
+<style>
+  body { font-family: "Instrument Sans", sans-serif; }
+  h1, h2, h3, .marca { font-family: "Forum", serif; font-weight: 400; }
+  .marca { font-size: 28px; }
+  .palco { height: 620vh; }
+
+  #trama { position: absolute; left: 70%; top: 54%; width: max(84vh, 54vw); aspect-ratio: 1; transform: translate(-50%, -50%) rotate(var(--giro, 0deg)); }
+  #trama canvas { position: static; }
+  .veu { position: absolute; inset: 0; background: radial-gradient(circle at 70% 54%, rgb(8 8 8 / .7) 0, rgb(8 8 8 / .25) 24%, transparent 40%), linear-gradient(90deg, var(--carvao) 12%, transparent 56%); }
+
+  .abertura { position: absolute; left: var(--margem); bottom: 11svh; width: 38vw; transition: opacity .35s; }
+  h1 { font-size: clamp(46px, 5.5vw, 100px); line-height: .98; letter-spacing: -.015em; }
+  .abertura p { margin: 24px 0 30px; max-width: 40ch; color: #cdbfa8; }
+  .botao { display: inline-block; border: 1px solid var(--ouro); color: var(--creme); text-decoration: none; padding: 15px 30px; border-radius: 99px; transition: background .25s, color .25s; }
+  .botao:hover { background: var(--ouro); color: #150e02; }
+
+  .nomes li { position: absolute; left: var(--margem); top: 0; width: 34vw; opacity: 0; transition: opacity .35s; }
+  .nomes h2 { font-size: clamp(44px, 6vw, 100px); line-height: 1; color: var(--ouro); }
+  .nomes p { margin-top: 14px; max-width: 32ch; font-size: 19px; }
+  .nomes li.ativo { opacity: 1; }
+  #fio { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity .3s; }
+
+  .cardapio { padding: 16vh var(--margem); }
+  .cardapio > h2 { font-size: clamp(40px, 5vw, 80px); line-height: 1.05; max-width: 14ch; margin-bottom: 9vh; }
+  .pecas { display: grid; grid-template-columns: repeat(12, 1fr); row-gap: 8vh; }
+  .peca { position: relative; aspect-ratio: 1; display: grid; place-content: center; text-align: center; text-decoration: none; }
+  .peca canvas { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 1.1s cubic-bezier(.2,.8,.2,1); }
+  .peca:hover canvas { transform: rotate(38deg); }
+  .peca > div { position: relative; width: 24ch; max-width: 60vw; }
+  .peca h3 { font-size: clamp(34px, 3.6vw, 56px); line-height: 1; }
+  .peca p { font-size: 16px; line-height: 1.45; color: #cdbfa8; margin: 10px 0; }
+  .peca b { color: var(--ouro); font-weight: 600; font-size: 20px; }
+  .pecas li:nth-child(1) { grid-column: 1 / 7; } .pecas li:nth-child(2) { grid-column: 8 / 13; margin-top: 16vh; }
+  .pecas li:nth-child(3) { grid-column: 2 / 7; } .pecas li:nth-child(4) { grid-column: 7 / 13; margin-top: 10vh; }
+  footer { padding: 6vh var(--margem) 8vh; display: flex; flex-wrap: wrap; gap: 28px 60px; align-items: center; justify-content: space-between; }
+
+  @media (max-width: 899px) {
+    #trama { left: 60%; top: 34%; width: 150vw; }
+    .veu { background: radial-gradient(circle at 60% 34%, rgb(8 8 8 / .75) 0, transparent 46%), linear-gradient(var(--carvao) 5%, transparent 16% 38%, var(--carvao) 66%); }
+    .abertura { width: auto; right: var(--margem); bottom: 6svh; } .abertura p { margin: 16px 0 22px; }
+    .nomes li { width: auto; right: var(--margem); top: 68svh; } #fio { display: none; }
+    .pecas { display: block; } .pecas li:nth-child(n) { margin: 0 auto 24px; max-width: 520px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .peca canvas { transition: none; } .peca:hover canvas { transform: none; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#">Brasa 63</a>
+  <nav><a href="#cardapio">Cardápio</a><a href="#">Monte seu burger</a><a href="#">Reservas</a><a href="#">Carrinho</a></nav>
+</header>
+
+<main>
+  <section class="palco" id="palco">
+    <div class="cena">
+      <div id="trama"><canvas width="1600" height="1600" style="width:100%;height:100%"></canvas></div>
+      <div class="veu"></div>
+      <canvas id="c" role="img" aria-label="Hambúrguer em 3D no centro de uma trama de capim dourado"></canvas>
+      <svg id="fio" aria-hidden="true"><path fill="none" stroke="#d3a548" stroke-width="1"/></svg>
+      <div class="abertura" id="abertura">
+        <h1>Feito à mão, no tempo da brasa.</h1>
+        <p>Hambúrguer artesanal em Palmas, montado camada por camada, como se trança o capim dourado do Jalapão.</p>
+        <a class="botao" href="#cardapio">Ver cardápio</a>
+      </div>
+      <ul class="nomes" id="nomes"></ul>
+    </div>
+  </section>
+
+  <section class="cardapio" id="cardapio">
+    <h2>Quatro burgers, uma só grelha</h2>
+    <ul class="pecas">
+      <li><a class="peca" href="#"><canvas data-voltas="13"></canvas><div><h3>Brasa 63</h3><p>Queijo, bacon, alface, tomate e cebola roxa.</p><b>R$ 42</b></div></a></li>
+      <li><a class="peca" href="#"><canvas data-voltas="10"></canvas><div><h3>Jalapão</h3><p>Carne de sol, queijo coalho e manteiga de garrafa.</p><b>R$ 46</b></div></a></li>
+      <li><a class="peca" href="#"><canvas data-voltas="9"></canvas><div><h3>Cerrado</h3><p>Maionese de pequi e cebola na brasa.</p><b>R$ 44</b></div></a></li>
+      <li><a class="peca" href="#"><canvas data-voltas="12"></canvas><div><h3>Taquaruçu</h3><p>Cogumelo grelhado, queijo e alface. Sem carne.</p><b>R$ 39</b></div></a></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <p class="aviso">Brasa 63 é um restaurante fictício, criado como demonstração. Nenhum pedido ou pagamento é real.</p>
+  <a class="botao" href="#">Reservar mesa</a>
+</footer>
+
+<script src="burger.bundle.js"></script>
+<script>
+  // Cestaria em espiral: feixes de fios finos presos por pontos radiais, como a peça de capim dourado.
+  function trancar(cv, voltas, inicio) {
+    const T = cv.width, g = cv.getContext('2d'), R = T * .485, passo = R / voltas;
+    g.translate(T / 2, T / 2);
+    const tons = ['#6b4a16', '#a87a28', '#d3a548', '#f0cf7f', '#8a6320'];
+    for (let r = inicio * R; r + passo * 1.25 < R; r += passo) {
+      for (let f = 0; f < 11; f++) {
+        const rr = r + (f / 11) * passo * .86, fase = f * 1.7;
+        g.beginPath();
+        for (let a = 0; a <= Math.PI * 2.02; a += .05) {
+          const q = rr + (a / (Math.PI * 2)) * passo + Math.sin(a * 7 + fase) * passo * .035;
+          g.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+        }
+        g.strokeStyle = tons[(f * 3) % 5]; g.globalAlpha = .5 + .5 * Math.sin((f + 1) / 12 * Math.PI);
+        g.lineWidth = passo * .085; g.stroke();
+      }
+      const n = Math.round((r + passo) * 6.283 / (passo * .95));
+      g.globalAlpha = .8; g.strokeStyle = '#f4dc9c'; g.lineWidth = passo * .035;
+      for (let k = 0; k < n; k++) {
+        const a = k / n * 6.283, b = r + (a / 6.283) * passo;
+        g.beginPath(); g.moveTo(Math.cos(a) * b, Math.sin(a) * b);
+        g.lineTo(Math.cos(a + passo * .28 / (r + passo)) * (b + passo), Math.sin(a + passo * .28 / (r + passo)) * (b + passo)); g.stroke();
+      }
+    }
+  }
+  trancar(document.querySelector('#trama canvas'), 17, .06);
+  document.querySelectorAll('.peca canvas').forEach((c) => { c.width = c.height = 900; trancar(c, +c.dataset.voltas, .7); });
+
+  const passos = [
+    [7, 'Pão de cima', 'Massa de batata, pincelada com manteiga e tostada do lado de dentro.'],
+    [6, 'Cebola roxa', 'Em anéis finos, passada no gelo para perder o ardor.'],
+    [5, 'Tomate', 'Cortado na hora do pedido, com sal só no fim.'],
+    [4, 'Alface', 'Seca folha por folha, para não molhar o pão.'],
+    [3, 'Bacon', 'Defumado e terminado na grelha, até a borda quebrar.'],
+    [2, 'Queijo', 'Entra com a carne ainda no fogo e derrete no calor dela.'],
+    [1, 'Carne', '180 g moídos no dia. Vira uma vez só, para criar crosta.'],
+    [0, 'Pão de baixo', 'Mais grosso, para aguentar o suco até a última mordida.'],
+  ];
+  const nomes = document.getElementById('nomes');
+  nomes.innerHTML = passos.map(([, n, d]) => `<li><h2>${n}</h2><p>${d}</p></li>`).join('');
+  const itens = [...nomes.children], fio = document.getElementById('fio'), traco = fio.firstElementChild, abertura = document.getElementById('abertura'), trama = document.getElementById('trama');
+
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let i = -1;
+  const cena = Brasa.montar(document.getElementById('c'), { luz: 'estudio', elevacao: .5, inclinacao: -.32, vao: .34, brasas: 45, giro: .16 });
+  Brasa.rolagem(document.getElementById('palco'), (p) => {
+    const cel = innerWidth < 900, dentro = p > .08 && p < .88;
+    i = dentro ? Math.min(7, Math.floor(Brasa.faixa(p, .12, .86) * 8)) : -1;
+    Object.assign(cena.alvo, { abrir: dentro ? 1 : 0, quadro: dentro ? (cel ? 7.4 : 4.9) : (cel ? 5.6 : 3.7), x: cel ? .04 : .2, y: cel ? .16 : -.04 });
+    if (!calmo) trama.style.setProperty('--giro', p * 200 + 'deg');
+    const texto = p < .06 || p > .92; // volta quando o burger se remonta
+    abertura.style.opacity = texto ? 1 : 0; abertura.style.visibility = texto ? 'visible' : 'hidden';
+    itens.forEach((li, k) => li.classList.toggle('ativo', k === i));
+    fio.style.opacity = dentro ? 1 : 0;
+  });
+  // O nome acompanha a altura real da camada, com um fio de ouro até ela.
+  cena.aoDesenhar((tela) => {
+    if (i < 0 || innerWidth < 900) return;
+    const c = tela[passos[i][0]], y = (c.base.y + c.topo.y) / 2, li = itens[i];
+    const topo = Math.max(90, Math.min(innerHeight - li.offsetHeight - 40, y - 60));
+    li.style.transform = `translateY(${topo}px)`;
+    const x0 = li.offsetLeft + Math.min(li.offsetWidth, medir(li)) + 24, yt = topo + li.firstElementChild.offsetHeight / 2;
+    traco.setAttribute('d', `M${x0} ${yt} C${x0 + 120} ${yt}, ${c.base.x - 320} ${y}, ${c.base.x - innerHeight * .24} ${y}`);
+  });
+  const faixaTexto = document.createRange();
+  function medir(li) { faixaTexto.selectNodeContents(li.firstElementChild); return faixaTexto.getBoundingClientRect().width; }
+</script>
+</body>
+</html>

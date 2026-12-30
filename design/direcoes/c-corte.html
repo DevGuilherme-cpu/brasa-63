@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direção C: Corte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600&display=swap">
+<link rel="stylesheet" href="comum.css">
+<style>
+  body { font-family: "Hanken Grotesk", sans-serif; }
+  .marca, .pilha, h2, h3 { font-family: "Gloock", serif; font-weight: 400; }
+  .marca { font-size: 25px; }
+  .palco { height: 640vh; }
+
+  /* O título é a receita: cada palavra fica na altura da sua camada. */
+  .pilha { position: absolute; inset: 0; margin: 0; font-size: 9.4svh; line-height: 1; }
+  .pilha span { position: absolute; left: var(--margem); top: 0; white-space: nowrap; transform-origin: 0 50%; color: #6e5f4e; transition: color .3s; will-change: transform; }
+  .pilha.inteira span { color: var(--creme); }
+  .pilha span.ativo { color: var(--ouro); }
+  .nota { position: absolute; right: var(--margem); width: min(23ch, 22vw); top: 0; font-size: 19px; line-height: 1.45; opacity: 0; transition: opacity .3s; }
+  .nota.ativo { opacity: 1; }
+  .abertura { position: absolute; right: var(--margem); bottom: 9svh; width: min(27ch, 24vw); transition: opacity .3s; }
+  .abertura p { margin-bottom: 22px; font-size: 19px; line-height: 1.45; }
+  .fecho { position: absolute; left: var(--margem); bottom: 9svh; width: 40vw; opacity: 0; transition: opacity .4s; }
+  .fecho h2 { font-size: clamp(52px, 8vw, 136px); line-height: .95; }
+  .fecho p { margin: 14px 0 24px; font-size: 21px; }
+  .botao { display: inline-block; background: var(--creme); color: #14100b; font-weight: 600; text-decoration: none; padding: 15px 24px; transition: background .2s; }
+  .botao:hover { background: var(--ouro); }
+
+  .cardapio { padding: 16vh var(--margem) 10vh; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 clamp(24px, 4vw, 72px); }
+  .cardapio a { text-decoration: none; display: grid; grid-row: span 4; grid-template-rows: subgrid; padding-bottom: 60px; }
+  .corte { display: grid; align-self: end; gap: 4px; margin-bottom: 26px; transition: gap .45s cubic-bezier(.2,.9,.3,1); }
+  .cardapio a:is(:hover, :focus-visible) .corte { gap: 13px; }
+  .corte i { display: block; height: var(--h); background: var(--c); border-radius: 3px; margin-inline: var(--m, 0); }
+  .corte i:first-child { border-radius: 50% 50% 8px 8px / 88% 88% 12% 12%; } .corte i:last-child { border-radius: 4px 4px 22px 22px; }
+  .cardapio h3 { font-size: clamp(32px, 3vw, 50px); line-height: 1.05; }
+  .cardapio p { color: var(--cinza); margin: 8px 0 12px; }
+  .cardapio b { font-size: 21px; font-weight: 600; }
+  footer { padding: 6vh var(--margem) 8vh; display: flex; flex-wrap: wrap; gap: 28px 60px; align-items: center; justify-content: space-between; }
+
+  @media (max-width: 1000px) { .cardapio { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 899px) {
+    .pilha { font-size: min(5.4svh, 12vw); }
+    .nota { width: auto; left: var(--margem); top: auto; bottom: 5svh; transform: none !important; font-size: 18px; }
+    .abertura { width: auto; left: var(--margem); bottom: 4svh; } .abertura p { font-size: 17px; margin-bottom: 14px; }
+    .fecho { width: auto; bottom: 5svh; }
+  }
+  @media (prefers-reduced-motion: reduce) { .corte { transition: none; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <a class="marca" href="#">Brasa 63</a>
+  <nav><a href="#cardapio">Cardápio</a><a href="#">Monte seu burger</a><a href="#">Reservas</a><a href="#">Carrinho</a></nav>
+</header>
+
+<main>
+  <section class="palco" id="palco">
+    <div class="cena">
+      <h1 class="pilha inteira" id="pilha" aria-label="Brasa 63: pão, cebola, tomate, alface, bacon, queijo, carne e pão"></h1>
+      <canvas id="c" role="img" aria-label="Hambúrguer em 3D aberto em camadas, cada uma ao lado do seu nome"></canvas>
+      <div id="notas"></div>
+      <div class="abertura" id="abertura">
+        <p>Oito camadas, nesta ordem. Hambúrguer artesanal na brasa, em Palmas.</p>
+        <a class="botao" href="#cardapio">Ver cardápio</a>
+      </div>
+      <div class="fecho" id="fecho">
+        <h2>Brasa 63</h2>
+        <p>Tudo isso, por R$ 42.</p>
+        <a class="botao" href="#">Adicionar ao carrinho</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="cardapio" id="cardapio" aria-label="Cardápio"></section>
+</main>
+<footer>
+  <p class="aviso">Brasa 63 é um restaurante fictício, criado como demonstração. Nenhum pedido ou pagamento é real.</p>
+  <a class="botao" href="#">Reservar mesa</a>
+</footer>
+
+<script src="burger.bundle.js"></script>
+<script>
+  const passos = [
+    [7, 'Pão', 'Massa de batata, pincelada com manteiga e tostada do lado de dentro.'],
+    [6, 'Cebola', 'Roxa, em anéis finos, passada no gelo para perder o ardor.'],
+    [5, 'Tomate', 'Cortado na hora do pedido, com sal só no fim.'],
+    [4, 'Alface', 'Seca folha por folha, para não molhar o pão.'],
+    [3, 'Bacon', 'Defumado e terminado na grelha, até a borda quebrar.'],
+    [2, 'Queijo', 'Entra com a carne ainda no fogo e derrete no calor dela.'],
+    [1, 'Carne', '180 g moídos no dia. Vira uma vez só, para criar crosta.'],
+    [0, 'Pão', 'Mais grosso que o de cima, para aguentar o suco.'],
+  ];
+  // O desenho do card sai da própria receita: [cor, altura, recuo]
+  const I = { topo: ['#b8641f', 58], base: ['#c98436', 26], carne: ['#5a2a17', 30, '-2%'], queijo: ['#f0a01e', 8, '-3%'], coalho: ['#f1dfae', 16, '4%'], bacon: ['#9c2f1b', 9, '-4%'], alface: ['#6da32f', 9, '-5%'], tomate: ['#d3341f', 12, '3%'], cebola: ['#b0588c', 7, '5%'], sol: ['#7a3520', 24, '1%'], pequi: ['#e9c21f', 7, '3%'], cogumelo: ['#a58a6b', 32, '0%'] };
+  const burgers = [
+    ['Brasa 63', 'Queijo, bacon, alface, tomate e cebola roxa.', 42, 'topo cebola tomate alface bacon queijo carne base'],
+    ['Jalapão', 'Carne de sol, queijo coalho e manteiga de garrafa.', 46, 'topo coalho sol carne base'],
+    ['Cerrado', 'Maionese de pequi e cebola na brasa.', 44, 'topo pequi cebola queijo carne base'],
+    ['Taquaruçu', 'Cogumelo grelhado, queijo e alface. Sem carne.', 39, 'topo alface queijo cogumelo base'],
+  ];
+  document.getElementById('cardapio').innerHTML = burgers.map(([n, d, p, r]) => `<a href="#"><div class="corte" aria-hidden="true">${r.split(' ').map((k) => `<i style="--c:${I[k][0]};--h:${I[k][1]}px;--m:${I[k][2] || 0}"></i>`).join('')}</div><h3>${n}</h3><p>${d}</p><b>R$ ${p}</b></a>`).join('');
+
+  const $ = (id) => document.getElementById(id);
+  $('pilha').innerHTML = passos.map(([, n]) => `<span aria-hidden="true">${n}</span>`).join('');
+  $('notas').innerHTML = passos.map(([, , d]) => `<p class="nota">${d}</p>`).join('');
+  const palavras = [...$('pilha').children], notas = [...$('notas').children];
+
+  const cena = Brasa.montar($('c'), { luz: 'lateral', fov: 9, elevacao: .1, vao: .52, brasas: 0, giro: .2 });
+  // Abertura: chega fechado e se abre sozinho uma vez.
+  let aberto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setTimeout(() => { aberto = true; atualizar(); }, 700);
+  let p = 0;
+  function atualizar() {
+    const cel = innerWidth < 900, fim = p > .86, dentro = p > .06 && !fim;
+    const i = dentro ? Math.min(7, Math.floor(Brasa.faixa(p, .08, .84) * 8)) : -1;
+    Object.assign(cena.alvo, { abrir: aberto && !fim ? 1 : 0, quadro: fim ? (cel ? 5.4 : 3.4) : (cel ? 8.2 : 6.1), x: cel ? (fim ? 0 : .23) : (fim ? .2 : .08), y: cel ? .1 : -.03 });
+    $('pilha').classList.toggle('inteira', i < 0);
+    palavras.forEach((s, k) => s.classList.toggle('ativo', k === i));
+    notas.forEach((s, k) => s.classList.toggle('ativo', k === i));
+    $('abertura').style.opacity = p < .05 ? 1 : 0; $('abertura').style.visibility = p < .06 ? 'visible' : 'hidden';
+    $('fecho').style.opacity = fim ? 1 : 0; $('fecho').style.visibility = fim ? 'visible' : 'hidden';
+    $('pilha').style.opacity = fim ? 0 : 1; $('pilha').style.transition = 'opacity .35s';
+  }
+  Brasa.rolagem($('palco'), (v) => { p = v; atualizar(); });
+  addEventListener('resize', atualizar);
+
+  // As palavras são espremidas junto com o burger, porque leem a posição de cada camada.
+  cena.aoDesenhar((tela, v) => {
+    const alt = palavras[0].offsetHeight, k = .16 + .84 * v.abrir;
+    passos.forEach(([c], n) => {
+      const y = (tela[c].base.y + tela[c].topo.y) / 2;
+      palavras[n].style.transform = `translateY(${y - alt / 2}px) scaleY(${k})`;
+      notas[n].style.transform = `translateY(${Math.min(innerHeight - 150, y - 30)}px)`;
+    });
+  });
+</script>
+</body>
+</html>

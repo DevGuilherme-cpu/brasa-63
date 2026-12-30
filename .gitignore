@@ -1,0 +1,13 @@
+node_modules/
+dist/
+__pycache__/
+.venv/
+.env
+*.log
+playwright-report/
+test-results/
+.claude/settings.local.json
+
+# imagens de terceiros e originais pesados
+referencias/
+modelos-originais/
