@@ -75,6 +75,8 @@ Pedido:
 }
 ```
 
+Num burger montado, `name` é "Burger montado" e `ingredients` traz as camadas de baixo para cima: `[{ "name": "Carne", "extra_price": "16.00" }]`.
+
 Status: `received` → `paid` → `preparing` → `ready` → `picked_up`. `canceled` é possível até `preparing`, pelo painel, e devolve o estoque se já houve pagamento.
 Repetir `pay` num pedido já pago, ou `cancel` numa reserva já cancelada, devolve 200 com o registro e não repete o efeito.
 O `GET` do pedido e da reserva **não** devolve telefone.
@@ -88,18 +90,28 @@ Disponibilidade e reserva:
 { "date": "2027-01-15", "time": "20:00", "party_size": 2, "name": "Ana", "phone": "63999990000" }
 ```
 
-Contato: `{ "name", "email", "message" }`.
+A segunda linha é o envio. A resposta da reserva é:
+
+```json
+{ "public_id": "uuid", "status": "confirmed", "date": "2027-01-15", "time": "20:00", "party_size": 2, "name": "Ana" }
+```
+
+O status da reserva é `confirmed` ou `canceled`. Às segundas, a disponibilidade devolve 200 com `slots: []`. São 40 lugares por turno.
+
+Contato: `{ "name", "email", "message" }`, devolvido igual na resposta. Categoria: `{ "slug", "name" }`.
 
 ## Validações
 
 - Quantidade de 1 a 20 por item, até 20 itens por pedido.
 - Burger montado: um pão de baixo no início, um pão de cima no fim, ao menos uma carne, até 10 camadas entre os pães e respeito a `max_per_burger`.
 - Reserva: de 1 a 8 pessoas, de hoje até 60 dias, turno ainda não iniciado, casa fechada às segundas.
+- Campo desconhecido no corpo é recusado, não só preço.
+- Produto inexistente ou inativo dentro de um pedido é 400 no campo; o 404 é só para a URL.
 - Telefone brasileiro com DDD, guardado só com números.
 
 ## Erros
 
-Sempre o mesmo formato. `fields` aparece em erro de validação e `items` em `out_of_stock`:
+Sempre o mesmo formato. Campo dentro de lista vem com o caminho: `"items.0.quantity"`. `fields` aparece em erro de validação e `items` em `out_of_stock`:
 
 ```json
 { "error": { "code": "validation_error", "message": "Confira os campos destacados.", "fields": { "phone": ["Informe o DDD e o número."] } } }
@@ -111,8 +123,12 @@ Sempre o mesmo formato. `fields` aparece em erro de validação e `items` em `ou
 | 400 | `validation_error` | campo inválido |
 | 402 | `payment_declined` | recusa simulada |
 | 404 | `not_found` | não existe ou está inativo |
-| 409 | `out_of_stock` | acabou; `items` diz o que e quanto resta |
+| 405 | `method_not_allowed` | método errado para a rota |
+| 409 | `out_of_stock` | acabou; `items` diz o que e quanto resta. Aviso ao criar o pedido, garantia ao pagar |
 | 409 | `slot_full` | não cabe o grupo no turno |
 | 409 | `invalid_status` | ação impossível no status atual |
 | 409 | `idempotency_conflict` | chave repetida com outro conteúdo |
+| 415 | `unsupported_media_type` | corpo que não é JSON |
 | 429 | `throttled` | limite atingido, com `Retry-After` |
+| 500 | `server_error` | falha inesperada |
+| 503 | `unavailable` | banco fora do ar |
