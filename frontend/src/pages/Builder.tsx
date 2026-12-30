@@ -50,12 +50,12 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
 
   return (
     <>
-      <div className="flex flex-col gap-x-10 gap-y-8 lg:grid lg:grid-cols-[18rem_1fr_18rem]">
+      <div className="flex flex-col gap-x-8 gap-y-6 lg:grid lg:grid-cols-[20rem_1fr_18rem]">
         <section aria-labelledby="ingredientes" className="max-lg:order-2">
-          <h2 id="ingredientes" className="mb-3 text-xl">
+          <h2 id="ingredientes" className="mb-2 text-xl lg:mb-3">
             Ingredientes
           </h2>
-          <ul>
+          <ul className="grid grid-cols-2 gap-x-5 lg:grid-cols-1">
             {options.map((item) => {
               const used = count(item.slug);
               const blocked = !item.available || full || used >= item.max_per_burger;
@@ -65,15 +65,15 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
                     type="button"
                     disabled={blocked}
                     onClick={() => add(item)}
-                    className="group grid w-full grid-cols-[1fr_auto] gap-x-4 py-3 text-left disabled:text-cinza"
+                    className="group grid w-full grid-cols-[1fr_auto] gap-x-3 py-3 text-left lg:text-lg disabled:text-cinza"
                   >
                     <span className="font-semibold transition-colors group-enabled:group-hover:text-chama">
                       <span className="sr-only">Adicionar </span>
                       {item.name}
                     </span>
                     <span className="tabular-nums">{item.available ? `+ ${money(item.extra_price)}` : 'Esgotado'}</span>
-                    <span className="text-sm text-cinza">{item.description}</span>
-                    <span className="text-right text-sm text-cinza">
+                    <span className="text-sm text-cinza max-sm:sr-only lg:text-base">{item.description}</span>
+                    <span className="text-sm text-cinza sm:text-right lg:text-base">
                       {used} de {item.max_per_burger}
                     </span>
                   </button>
@@ -90,9 +90,9 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
             drop
             layers={layers}
             open={OPEN}
-            frame={Math.max(3.4, frameFor(stack(layers.map((layer) => layer.key)), OPEN))}
+            frame={Math.max(2.5, frameFor(stack(layers.map((layer) => layer.key)), OPEN))}
             label={`Seu burger, de baixo para cima: ${all.map((piece) => piece.ingredient.name).join(', ')}`}
-            className="h-[36svh] lg:h-[62svh]"
+            className="h-[32svh] lg:-mx-8 lg:h-[calc(100svh-17rem)] lg:min-h-[26rem]"
           />
         </div>
 
@@ -102,12 +102,15 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
           </h2>
           <ul>
             {all.toReversed().map(({ id, ingredient }) => (
-              <li key={id} className="flex min-h-12 items-center justify-between gap-4 border-t border-grelha">
+              <li
+                key={id}
+                className="flex min-h-12 items-center justify-between gap-4 border-t border-grelha lg:text-lg"
+              >
                 {ingredient.name}
                 {id.startsWith('p') && (
                   <button
                     type="button"
-                    className="link py-2 text-sm"
+                    className="link py-2 text-base"
                     onClick={() => {
                       setPieces(pieces.filter((piece) => piece.id !== id));
                       focusOn('resumo');
@@ -119,10 +122,10 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
               </li>
             ))}
           </ul>
-          {full && <p className="mt-3 text-sm text-cinza">São no máximo {MAX_FILLINGS} camadas entre os pães.</p>}
+          {full && <p className="mt-3 text-base text-cinza">São no máximo {MAX_FILLINGS} camadas entre os pães.</p>}
         </section>
       </div>
-      <div className="sticky bottom-0 z-1 mt-6 flex items-center justify-between gap-5 border-t border-apagado bg-carvao py-4 lg:justify-end lg:gap-8">
+      <div className="barra-preco sticky bottom-0 z-1 mt-6 flex items-center justify-between gap-5 border-t border-apagado bg-carvao py-3 lg:justify-end lg:gap-8">
         <p aria-live="polite" className="text-2xl font-semibold tabular-nums">
           {!hasPatty ? (
             <span className="text-base font-normal">Falta escolher a carne.</span>
@@ -157,7 +160,7 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
 export function Builder() {
   const ingredients = useIngredients();
   return (
-    <Page title="Monte seu burger">
+    <Page compact title="Monte seu burger">
       {ingredients.isError ? (
         <Failure error={ingredients.error} retry={() => void ingredients.refetch()} />
       ) : ingredients.data ? (

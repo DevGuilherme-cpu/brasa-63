@@ -2,11 +2,21 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { ApiError } from '../api/client';
 import { MAX_QUANTITY, useCart, type CartLine } from '../features/cart';
 
-export function Page({ title, heading, children }: { title: string; heading?: ReactNode; children: ReactNode }) {
+export function Page({
+  title,
+  heading,
+  compact = false,
+  children,
+}: {
+  title: string;
+  heading?: ReactNode;
+  compact?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <div className="px-margem pt-10 md:pt-16">
+    <div className={`px-margem ${compact ? 'pt-2 lg:pt-4' : 'pt-10 md:pt-16'}`}>
       <title>{`${title} | Brasa 63`}</title>
-      <h1 id="titulo" tabIndex={-1} className="mb-10 text-3xl md:mb-14">
+      <h1 id="titulo" tabIndex={-1} className={compact ? 'mb-3 text-2xl lg:mb-6' : 'mb-10 text-3xl md:mb-14'}>
         {heading ?? title}
       </h1>
       {children}

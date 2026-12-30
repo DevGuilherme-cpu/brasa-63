@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 // Mantém o endereço do site no Host: o Django compara com a origem e recusaria o login do painel.
-const api = { target: process.env.API_URL ?? 'http://127.0.0.1:8000', changeOrigin: false };
+const api = { target: process.env.API_URL ?? 'http://127.0.0.1:8063', changeOrigin: false };
 // O painel (/admin) e os estáticos dele saem pelo mesmo endereço do site.
 const proxy = { '/api': api, '/admin': api, '/static': api };
 

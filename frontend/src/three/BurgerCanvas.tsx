@@ -2,7 +2,7 @@ import { PerformanceMonitor, useGLTF } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { AdditiveBlending, MathUtils, type Group, type ShaderMaterial } from 'three';
-import { ELEVATION, FOV, layerY, stack, WIDTH, type Layer } from './burger';
+import { ELEVATION, FOV, layerY, stack, type Layer } from './burger';
 import { Lights } from './lights';
 
 const MODEL = '/models/burger.glb';
@@ -64,7 +64,10 @@ function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'o
       group.rotation.y = s.spin + s.turn + i * 0.12 * open + s.px * 0.9;
     });
 
-    const frame = Math.max(Number(css.getPropertyValue('--frame')), (WIDTH * size.height) / size.width);
+    const frame = Math.max(
+      Number(css.getPropertyValue('--frame')),
+      (Number(css.getPropertyValue('--largura')) * size.height) / size.width,
+    );
     const distance = frame / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
     const elevation = ELEVATION + s.py * 0.12;
     camera.position.set(0, Math.sin(elevation) * distance, Math.cos(elevation) * distance);

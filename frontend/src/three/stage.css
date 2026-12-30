@@ -4,6 +4,12 @@
   inherits: true;
   initial-value: 0;
 }
+/* Quantas unidades da cena cabem na largura. O mínimo, 2,75, é a peça mais larga com folga. */
+@property --largura {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 2.75;
+}
 @property --frame {
   syntax: '<number>';
   inherits: true;
@@ -21,7 +27,7 @@
   position: absolute;
   inset: 0;
   /* Pixels por unidade da cena; o segundo termo garante a largura em tela estreita. */
-  --u: min(100cqh / var(--frame), 100cqw / 2.75);
+  --u: min(100cqh / var(--frame), 100cqw / var(--largura));
 }
 .camadas img {
   position: absolute;

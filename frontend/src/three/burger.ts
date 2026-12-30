@@ -15,8 +15,6 @@ const RISE: Record<ModelKey, number> = {
 };
 /** Espaço entre as camadas com o burger aberto. */
 export const GAP = 0.52;
-/** Lado da peça mais larga, em unidades da cena, com folga. */
-export const WIDTH = 2.75;
 export const FOV = 9;
 export const ELEVATION = 0.1;
 /** Cada imagem estática cobre 2,8 x 1,4 unidades, com a base da peça a 0,5 da borda de baixo. */

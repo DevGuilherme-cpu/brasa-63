@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "types": "npx -y openapi-typescript@7.13.0 http://127.0.0.1:8000/api/schema/ -o src/api/schema.d.ts",
+    "types": "npx -y openapi-typescript@7.13.0 http://127.0.0.1:8063/api/schema/ -o src/api/schema.d.ts",
     "models": "node scripts/build-models.mjs && node scripts/render-sprites.mjs"
   },
   "dependencies": {

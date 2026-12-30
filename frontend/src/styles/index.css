@@ -7,6 +7,15 @@
     color: var(--color-creme);
     scrollbar-color: var(--color-grelha) var(--color-carvao);
   }
+  /* Quem navega por teclado não perde o foco atrás da pilha e da barra fixas do "Monte". */
+  html:has(.barra-preco) {
+    scroll-padding-block: 1rem 6rem;
+  }
+  @media (max-width: 1023px) {
+    html:has(.barra-preco) {
+      scroll-padding-top: 34svh;
+    }
+  }
   body {
     font-family: var(--font-sans);
     font-size: var(--text-base);
