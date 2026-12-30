@@ -14,7 +14,7 @@ Restaurante/
     core/              contato, saúde, comando seed_demo
     tests/
   frontend/
-    public/models/     GLB otimizados (etapa 4)
+    src/assets/        GLB otimizados (etapa 4)
     src/
       app/             rotas, provedores, layout
       pages/           uma pasta por página

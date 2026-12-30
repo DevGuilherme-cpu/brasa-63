@@ -11,7 +11,10 @@ import {
 import { GAP, SPRITE, stack, type Layer } from './burger';
 import './stage.css';
 
-const BurgerCanvas = lazy(() => import('./BurgerCanvas'));
+const loadCanvas = () => import('./BurgerCanvas');
+const BurgerCanvas = lazy(loadCanvas);
+// O nome do arquivo muda junto com o conteúdo, então o navegador pode guardar para sempre.
+const SPRITES = import.meta.glob<string>('../assets/layers/*.webp', { eager: true, query: '?url', import: 'default' });
 
 /** Sem WebGL, com WebGL por software ou com movimento reduzido, ficam as imagens estáticas. */
 let supported: boolean | undefined;
@@ -26,6 +29,11 @@ function canUse3D() {
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }
   return supported;
+}
+
+/** Com a página parada, já baixa o 3D: a próxima tela com burger abre com tudo em cache. */
+export function preload3D() {
+  if (canUse3D()) void loadCanvas();
 }
 
 class Fallback extends Component<{ onError: () => void; children: ReactNode }> {
@@ -56,7 +64,7 @@ export function BurgerSprites({ layers, grounded = false, className = '' }: Spri
       {layers.map(({ id, key }, i) => (
         <img
           key={id}
-          src={`/layers/${key}.webp`}
+          src={SPRITES[`../assets/layers/${key}.webp`]}
           alt=""
           width={800}
           height={400}

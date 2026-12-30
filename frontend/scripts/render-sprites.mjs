@@ -1,4 +1,4 @@
-// Gera public/layers/*.webp a partir do GLB. Rodar de novo sempre que o GLB mudar.
+// Gera src/assets/layers/*.webp a partir do GLB. Rodar de novo sempre que o GLB mudar.
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import { createServer } from 'vite';
@@ -10,10 +10,10 @@ try {
   const page = await browser.newPage();
   page.on('pageerror', (error) => console.error(error));
   await page.goto('http://127.0.0.1:5199/scripts/sprites.html');
-  await page.waitForFunction('window.sprites', null, { timeout: 60_000 });
+  await page.waitForFunction('window.sprites', null, { timeout: 20_000 });
   for (const [key, url] of Object.entries(await page.evaluate('window.sprites'))) {
     const bytes = Buffer.from(url.split(',')[1], 'base64');
-    writeFileSync(new URL(`../public/layers/${key}.webp`, import.meta.url), bytes);
+    writeFileSync(new URL(`../src/assets/layers/${key}.webp`, import.meta.url), bytes);
     console.log(key, `${(bytes.length / 1024).toFixed(0)} KB`);
   }
 } finally {

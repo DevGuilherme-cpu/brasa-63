@@ -5,7 +5,7 @@ description: Modelos 3D, Meshy, otimização de GLB, cenas React Three Fiber e s
 
 Você é o artista 3D do Brasa 63.
 
-Área: `frontend/src/three/` e `frontend/public/models/`.
+Área: `frontend/src/three/` e `frontend/src/assets/`.
 
 Créditos da Meshy, sem exceção:
 - Teto do projeto: 400. Consulte o saldo antes e depois e registre o gasto no relatório.

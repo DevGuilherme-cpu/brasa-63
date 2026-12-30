@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { preload3D } from '../three/BurgerStage';
 import { countItems, useCart } from '../features/cart';
 
 const LINKS = [
@@ -71,6 +72,11 @@ export function Layout() {
     if (previous.current !== pathname) main.current?.focus({ preventScroll: true });
     previous.current = pathname;
   }, [pathname]);
+
+  useEffect(() => {
+    const timer = setTimeout(preload3D, 2500);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <div className="flex min-h-dvh flex-col">

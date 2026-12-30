@@ -1,11 +1,18 @@
 import { PerformanceMonitor, useGLTF } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { AdditiveBlending, MathUtils, type Group, type ShaderMaterial } from 'three';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AdditiveBlending,
+  MathUtils,
+  type Group,
+  type Mesh,
+  type MeshStandardMaterial,
+  type ShaderMaterial,
+} from 'three';
 import { ELEVATION, FOV, layerY, stack, type Layer } from './burger';
+import MODEL from '../assets/burger.glb?url';
 import { Lights } from './lights';
 
-const MODEL = '/models/burger.glb';
 useGLTF.preload(MODEL, false);
 
 export interface CanvasProps {
@@ -134,9 +141,29 @@ function Embers() {
   );
 }
 
+/** Compila os shaders e envia as texturas antes do primeiro quadro: a imagem fica na tela e nada trava. */
+function Warmup({ onWarm }: { onWarm: () => void }) {
+  const { gl, scene, camera } = useThree();
+  useEffect(() => {
+    let mounted = true;
+    scene.traverse((object) => {
+      const { map, normalMap } = ((object as Mesh).material ?? {}) as MeshStandardMaterial;
+      if (map) gl.initTexture(map);
+      if (normalMap) gl.initTexture(normalMap);
+    });
+    void gl.compileAsync(scene, camera).then(() => mounted && onWarm());
+    return () => {
+      mounted = false;
+    };
+  }, [gl, scene, camera, onWarm]);
+  return null;
+}
+
 export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps) {
   const wrapper = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(true);
+  const [warm, setWarm] = useState(false);
+  const onWarm = useCallback(() => setWarm(true), []);
   // Começa no meio e sobe ou desce conforme a máquina aguenta, em passos largos: cada troca custa um tranco.
   const [quality, setQuality] = useState(0.5);
   useEffect(() => {
@@ -149,10 +176,14 @@ export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps)
     <div ref={wrapper} className="absolute inset-0">
       <Canvas
         dpr={MathUtils.lerp(Math.min(ceiling, 0.8), ceiling, quality)}
-        frameloop={visible ? 'always' : 'never'}
+        frameloop={warm && visible ? 'always' : 'never'}
         camera={{ fov: FOV, near: 1, far: 120, position: [0, 0, 40] }}
         gl={{ antialias: true, alpha: true, stencil: false, powerPreference: 'high-performance' }}
-        onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost)}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener('webglcontextlost', onLost);
+          // Conferir erro de shader obriga a placa a parar e responder; só interessa em desenvolvimento.
+          gl.debug.checkShaderErrors = import.meta.env.DEV;
+        }}
       >
         <PerformanceMonitor
           bounds={(refresh) => (refresh > 90 ? [55, 85] : [52, 58])}
@@ -161,10 +192,11 @@ export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps)
           flipflops={3}
           onChange={({ factor }) => setQuality(factor)}
         />
-        <Lights />
         <Suspense>
+          <Lights />
           <Burger {...burger} />
           {embers && <Embers />}
+          <Warmup onWarm={onWarm} />
         </Suspense>
       </Canvas>
     </div>

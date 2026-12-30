@@ -3,6 +3,7 @@ import { useGLTF } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
+import MODEL from '../src/assets/burger.glb?url';
 import { Lights } from '../src/three/lights';
 import { ELEVATION, FOV, MODEL_KEYS, SPRITE } from '../src/three/burger';
 
@@ -10,7 +11,7 @@ const distance = SPRITE.height / 2 / Math.tan((FOV / 2) * (Math.PI / 180));
 const center = SPRITE.height / 2 - SPRITE.base;
 
 function Shoot() {
-  const { nodes } = useGLTF('/models/burger.glb');
+  const { nodes } = useGLTF(MODEL);
   const frame = useRef(0);
   useFrame(({ gl, scene, camera }) => {
     if (frame.current++ !== 5) return;
@@ -32,8 +33,8 @@ function Shoot() {
 createRoot(document.getElementById('root')!).render(
   <div style={{ width: 800, height: 400 }}>
     <Canvas dpr={1} camera={{ fov: FOV }} gl={{ preserveDrawingBuffer: true, alpha: true }}>
-      <Lights />
       <Suspense>
+        <Lights />
         <Shoot />
       </Suspense>
     </Canvas>
