@@ -44,7 +44,7 @@ export function ReservationPage() {
           </button>
         </div>
       ) : (
-        <Link to="/reservas" className="botao mt-10">
+        <Link viewTransition to="/reservas" className="botao mt-10">
           Reservar outra mesa
         </Link>
       )}

@@ -12,7 +12,7 @@ export function Reserve() {
   const navigate = useNavigate();
   const create = useCreateReservation((reservation) => {
     queryClient.setQueryData(reservationQuery(reservation.public_id).queryKey, reservation);
-    void navigate(`/reserva/${reservation.public_id}`);
+    void navigate(`/reserva/${reservation.public_id}`, { viewTransition: true });
   });
   const form = useFocusInvalid(create.error);
   // Mudar o dia ou o grupo pode tirar o turno escolhido da lista.

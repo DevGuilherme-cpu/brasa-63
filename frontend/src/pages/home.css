@@ -46,16 +46,40 @@
   transform: translate(calc(-50% + var(--x)), calc(-1 * var(--sobe)));
   transition: transform 0.9s var(--ease-corte);
 }
+/* Enquanto o 3D baixa, a brasa sobe e ilumina o burger: --calor é a fração já pronta. */
+.cena-burger .camadas {
+  filter: brightness(calc(0.12 + 0.88 * var(--calor, 0)));
+  transition: filter 0.5s;
+}
 .cena-brasa {
   position: absolute;
   inset: 45% 0 0;
-  opacity: 0.75;
+  opacity: calc(0.75 * var(--calor, 0));
   transition: opacity 0.9s;
 }
-.cena[data-fase='camadas'] .cena-brasa {
+.cena[data-acesa='true'] .camadas {
+  filter: none;
+}
+.cena[data-acesa='true'] .cena-brasa {
+  opacity: 0.75;
+}
+.acendendo {
+  position: absolute;
+  bottom: 9svh;
+  left: calc(50% + var(--x));
+  translate: -50%;
+  color: var(--color-cinza);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: opacity 0.3s;
+}
+.cena[data-acesa='true'] .acendendo {
+  opacity: 0;
+}
+.cena[data-acesa='true'][data-fase='camadas'] .cena-brasa {
   opacity: 0.4;
 }
-.cena[data-fase='fecho'] .cena-brasa {
+.cena[data-acesa='true'][data-fase='fecho'] .cena-brasa {
   opacity: 1;
 }
 
@@ -69,7 +93,8 @@
 .nota {
   position: absolute;
   top: 50%;
-  --alto: calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u) - var(--sobe));
+  /* O cosseno acompanha a câmera: vista mais de cima, a pilha encurta na tela. */
+  --alto: calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u) * cos(var(--eleva)) - var(--sobe));
 }
 .pilha span {
   left: var(--spacing-margem);
@@ -81,6 +106,7 @@
 .cena[data-fase='camadas'] .pilha span:not(.ferro-quente) {
   color: var(--color-apagado);
 }
+.cena[data-acesa='false'] .pilha,
 .cena[data-fase='fecho'] .pilha {
   opacity: 0;
 }
@@ -144,6 +170,10 @@
     bottom: 5svh;
     width: auto;
     transform: none;
+  }
+  .acendendo {
+    top: 12svh;
+    bottom: auto;
   }
   .abertura {
     left: var(--spacing-margem);

@@ -16,6 +16,18 @@
   initial-value: 3;
 }
 
+/* Câmera: altura e volta em torno do burger, em radianos. Só a cena do início as move, com a rolagem. */
+@property --eleva {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.1;
+}
+@property --giro {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
 .palco-burger {
   position: relative;
   container-type: size;
@@ -37,16 +49,24 @@
   max-width: none;
   height: auto;
   user-select: none;
-  transform: translate(-50%, -50%) translateY(calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u)));
+  transform: translate(-50%, -50%)
+    translateY(calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u) * cos(var(--eleva))));
 }
 .camadas-no-chao img {
   top: calc(100% - 0.12 * var(--u));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .palco-burger {
-    transition: none;
-  }
+/* O card acompanha o ponteiro: BurgerCard escreve --px e --py, de -0,5 a 0,5. */
+.inclina {
+  transform: perspective(50rem) rotateX(calc(var(--py, 0) * -14deg)) rotateY(calc(var(--px, 0) * 18deg));
+  transition:
+    --open var(--duracao-lenta) var(--ease-corte),
+    transform var(--duracao-lenta) var(--ease-corte);
+}
+a:hover > .inclina {
+  transition:
+    --open var(--duracao-lenta) var(--ease-corte),
+    transform 0.12s linear;
 }
 
 /* Card do cardápio: a mesma escala para todos, e as camadas se afastam ao passar o mouse. */
@@ -57,4 +77,12 @@
 }
 :is(a:hover, a:focus-visible) > .corte {
   --open: 0.3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .palco-burger,
+  .inclina,
+  a:hover > .inclina {
+    transition: none;
+  }
 }

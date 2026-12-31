@@ -40,10 +40,10 @@ export function Cart() {
     return (
       <Page title="Carrinho" heading="Seu carrinho está vazio">
         <div className="flex flex-wrap gap-4">
-          <Link to="/cardapio" className="botao">
+          <Link viewTransition to="/cardapio" className="botao">
             Ver cardápio
           </Link>
-          <Link to="/monte" className="botao botao-linha">
+          <Link viewTransition to="/monte" className="botao botao-linha">
             Montar meu burger
           </Link>
         </div>

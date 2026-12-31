@@ -104,7 +104,7 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
             {all.toReversed().map(({ id, ingredient }) => (
               <li
                 key={id}
-                className="flex min-h-12 items-center justify-between gap-4 border-t border-grelha lg:text-lg"
+                className="entra flex min-h-12 items-center justify-between gap-4 border-t border-grelha lg:text-lg"
               >
                 {ingredient.name}
                 {id.startsWith('p') && (

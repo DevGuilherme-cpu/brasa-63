@@ -19,7 +19,7 @@ export function About() {
           lotação das mesas não estoura, mesmo com reservas ao mesmo tempo. O pagamento é simulado.
         </p>
         <p>
-          <Link to="/cardapio" className="botao mt-4">
+          <Link viewTransition to="/cardapio" className="botao mt-4">
             Ver cardápio
           </Link>
         </p>

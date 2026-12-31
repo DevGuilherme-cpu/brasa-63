@@ -9,7 +9,7 @@ function PlainItem({ product }: { product: Product }) {
   return (
     <li className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-3 border-t border-grelha py-5 sm:grid-cols-[1fr_6rem_10rem]">
       <div>
-        <Link to={`/cardapio/${product.slug}`} className="font-display text-xl hover:text-chama">
+        <Link viewTransition to={`/cardapio/${product.slug}`} className="font-display text-xl hover:text-chama">
           {product.name}
         </Link>
         <p className="text-cinza">{product.description}</p>

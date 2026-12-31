@@ -2,6 +2,7 @@ import {
   Component,
   lazy,
   Suspense,
+  useEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -9,9 +10,9 @@ import {
   type ReactNode,
 } from 'react';
 import { GAP, SPRITE, stack, type Layer } from './burger';
+import { loadCanvas } from './load';
 import './stage.css';
 
-const loadCanvas = () => import('./BurgerCanvas');
 const BurgerCanvas = lazy(loadCanvas);
 // O nome do arquivo muda junto com o conteúdo, então o navegador pode guardar para sempre.
 const SPRITES = import.meta.glob<string>('../assets/layers/*.webp', { eager: true, query: '?url', import: 'default' });
@@ -33,7 +34,7 @@ function canUse3D() {
 
 /** Com a página parada, já baixa o 3D: a próxima tela com burger abre com tudo em cache. */
 export function preload3D() {
-  if (canUse3D()) void loadCanvas();
+  if (canUse3D()) loadCanvas().catch(() => {});
 }
 
 class Fallback extends Component<{ onError: () => void; children: ReactNode }> {
@@ -91,6 +92,8 @@ interface StageProps {
   /** Peças novas caem na pilha. */
   drop?: boolean;
   embers?: boolean;
+  /** O burger já está na forma final: em 3D, ou em imagens quando não há 3D. */
+  onSettled?: () => void;
   className?: string;
 }
 
@@ -102,10 +105,15 @@ export function BurgerStage({
   drag = false,
   drop = false,
   embers = false,
+  onSettled,
   className = '',
 }: StageProps) {
   const [use3D, setUse3D] = useState(canUse3D);
   const [ready, setReady] = useState(false);
+  const settled = ready || !use3D;
+  useEffect(() => {
+    if (settled) onSettled?.();
+  }, [settled, onSettled]);
   const turn = useRef(0);
   const onPointerMove = (event: PointerEvent) => {
     if (event.buttons & 1) turn.current += event.movementX * 0.012;

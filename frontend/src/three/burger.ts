@@ -16,6 +16,7 @@ const RISE: Record<ModelKey, number> = {
 /** Espaço entre as camadas com o burger aberto. */
 export const GAP = 0.52;
 export const FOV = 9;
+/** Igual ao valor inicial de --eleva, em stage.css. */
 export const ELEVATION = 0.1;
 /** Cada imagem estática cobre 2,8 x 1,4 unidades, com a base da peça a 0,5 da borda de baixo. */
 export const SPRITE = { width: 2.8, height: 1.4, base: 0.5 };

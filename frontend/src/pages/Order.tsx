@@ -45,7 +45,7 @@ function Payment({ order }: { order: Order }) {
       <p>Nada é cobrado. Escolha o resultado para ver como o site reage.</p>
       <FormError error={pay.error} />
       {pay.error instanceof ApiError && pay.error.body.code === 'out_of_stock' && (
-        <Link to="/cardapio" className="link">
+        <Link viewTransition to="/cardapio" className="link">
           Montar outro pedido no cardápio
         </Link>
       )}

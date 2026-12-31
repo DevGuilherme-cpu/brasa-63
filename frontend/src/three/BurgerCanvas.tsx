@@ -9,11 +9,10 @@ import {
   type MeshStandardMaterial,
   type ShaderMaterial,
 } from 'three';
-import { ELEVATION, FOV, layerY, stack, type Layer } from './burger';
+import { FOV, layerY, stack, type Layer } from './burger';
 import MODEL from '../assets/burger.glb?url';
 import { Lights } from './lights';
-
-useGLTF.preload(MODEL, false);
+import { advance } from './load';
 
 export interface CanvasProps {
   layers: Layer[];
@@ -51,6 +50,7 @@ function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'o
     const dt = Math.min(delta, 0.05);
     const s = state.current;
     const open = Number(css.getPropertyValue('--open'));
+    const giro = Number(css.getPropertyValue('--giro'));
     s.spin += dt * 0.2;
     s.turn = MathUtils.damp(s.turn, turn.current, 8, dt);
     s.px = MathUtils.damp(s.px, pointer.current.x, 4, dt);
@@ -68,7 +68,7 @@ function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'o
       } else {
         group.position.y = target;
       }
-      group.rotation.y = s.spin + s.turn + i * 0.12 * open + s.px * 0.9;
+      group.rotation.y = giro + s.spin + s.turn + i * 0.12 * open + s.px * 0.9;
     });
 
     const frame = Math.max(
@@ -76,10 +76,13 @@ function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'o
       (Number(css.getPropertyValue('--largura')) * size.height) / size.width,
     );
     const distance = frame / 2 / Math.tan(MathUtils.degToRad(FOV / 2));
-    const elevation = ELEVATION + s.py * 0.12;
+    const elevation = Number(css.getPropertyValue('--eleva')) + s.py * 0.12;
     camera.position.set(0, Math.sin(elevation) * distance, Math.cos(elevation) * distance);
     camera.lookAt(0, 0, 0);
-    if (++s.frames === 2) onReady();
+    if (++s.frames === 2) {
+      advance('scene');
+      onReady();
+    }
   });
 
   return objects.map(
@@ -111,11 +114,16 @@ function Embers() {
         return [(spread(i, 0.618) - 0.5) * 4.4, spread(i, 0.755) * 6, (spread(i, 0.57) - 0.5) * 2.5][n % 3] ?? 0;
       }),
       phases: Float32Array.from({ length: EMBERS }, (_, i) => spread(i + 1, 0.381)),
-      uniforms: { t: { value: 0 } },
+      uniforms: { t: { value: 0 }, sopro: { value: 1 } },
     };
   }, []);
-  useFrame((_, dt) => {
-    if (material.current) material.current.uniforms.t!.value += Math.min(dt, 0.05);
+  useFrame((_, delta) => {
+    if (!material.current) return;
+    const { t, sopro } = material.current.uniforms;
+    const dt = Math.min(delta, 0.05);
+    // A brasa chega soprada, com a abertura do burger, e assenta.
+    sopro!.value = MathUtils.damp(sopro!.value as number, 0, 0.9, dt);
+    t!.value += dt * (1 + 5 * (sopro!.value as number));
   });
   return (
     <points>
@@ -129,15 +137,45 @@ function Embers() {
         depthWrite={false}
         blending={AdditiveBlending}
         uniforms={uniforms}
-        vertexShader={`attribute float phase; uniform float t; varying float v;
+        vertexShader={`attribute float phase; uniform float t, sopro; varying float v;
           void main(){ vec3 p = position; float life = fract(p.y/6. + t*(.03+phase*.05));
             p.y = life*6. - 3.; p.x += sin(t*(.4+phase)+phase*40.)*.28;
             v = smoothstep(0.,.1,life)*(1.-smoothstep(.35,.95,life))*(.55+.45*sin(t*(3.+phase*5.)+phase*90.));
-            gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize = 2.+phase*4.; }`}
+            gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); gl_PointSize = (2.+phase*4.)*(1.+sopro*.8); }`}
         fragmentShader={`varying float v; void main(){ float d = length(gl_PointCoord-.5);
           gl_FragColor = vec4(mix(vec3(1.,.28,.05), vec3(1.,.75,.35), smoothstep(.3,.0,d)), smoothstep(.5,.0,d)*v); }`}
       />
     </points>
+  );
+}
+
+/** Um véu de fumaça atrás do burger. Preso à tela do 3D, some antes da borda em qualquer enquadramento. */
+function Smoke() {
+  const material = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({ t: { value: 0 } }), []);
+  useFrame((_, dt) => {
+    if (material.current) material.current.uniforms.t!.value += Math.min(dt, 0.05);
+  });
+  return (
+    <mesh frustumCulled={false} renderOrder={-1}>
+      <planeGeometry args={[2, 2]} />
+      <shaderMaterial
+        ref={material}
+        transparent
+        depthWrite={false}
+        uniforms={uniforms}
+        vertexShader={`varying vec2 p; void main(){ p = uv; gl_Position = vec4(position.xy, 1., 1.); }`}
+        fragmentShader={`varying vec2 p; uniform float t;
+          float hash(vec2 q){ return fract(sin(dot(q, vec2(41.3,289.1)))*4375.85); }
+          float noise(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f);
+            return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x), mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x), f.y); }
+          void main(){ vec2 q = vec2(p.x*3.4, p.y*2.6 - t*.13);
+            q += (vec2(noise(q*1.7 + t*.05), noise(q*1.7 + 19. - t*.04)) - .5)*1.5;
+            float n = noise(q*1.5)*.5 + noise(q*3.3 + 7.)*.32 + noise(q*7.1 + 3.)*.18;
+            float edge = smoothstep(.04,.42,p.x)*smoothstep(.96,.58,p.x)*smoothstep(.04,.35,p.y)*smoothstep(.96,.5,p.y);
+            gl_FragColor = vec4(mix(vec3(.62,.36,.22), vec3(.6,.55,.5), p.y), smoothstep(.38,.85,n)*edge*.3); }`}
+      />
+    </mesh>
   );
 }
 
@@ -196,6 +234,7 @@ export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps)
           <Lights />
           <Burger {...burger} />
           {embers && <Embers />}
+          {embers && <Smoke />}
           <Warmup onWarm={onWarm} />
         </Suspense>
       </Canvas>

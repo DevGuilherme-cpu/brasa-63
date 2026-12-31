@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { smoothScroll } from '../motion/smooth';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { preload3D } from '../three/BurgerStage';
 import { countItems, useCart } from '../features/cart';
@@ -18,11 +19,16 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 
 function CartLink() {
   const count = useCart((cart) => countItems(cart.lines));
+  // Só pula quando algo muda, não a cada carregamento da página.
+  const [initial] = useState(count);
   return (
-    <NavLink to="/carrinho" className={navClass}>
+    <NavLink viewTransition to="/carrinho" className={navClass}>
       Carrinho
       {count > 0 && (
-        <span className="ml-2 inline-block min-w-6 bg-brasa px-1.5 text-center text-sm font-semibold text-tinta">
+        <span
+          key={count}
+          className={`ml-2 inline-block min-w-6 bg-brasa px-1.5 text-center text-sm font-semibold text-tinta ${count === initial ? '' : 'pulo'}`}
+        >
           {count}
           <span className="sr-only">{count === 1 ? ' item' : ' itens'}</span>
         </span>
@@ -41,7 +47,8 @@ function MobileMenu() {
       <dialog
         ref={dialog}
         aria-label="Menu"
-        className="m-0 h-dvh max-h-none w-full max-w-none bg-carvao px-margem py-4 text-creme"
+        data-lenis-prevent
+        className="menu m-0 h-dvh max-h-none w-full max-w-none bg-carvao px-margem py-4 text-creme"
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest('a')) dialog.current?.close();
         }}
@@ -52,7 +59,7 @@ function MobileMenu() {
           </button>
           <nav aria-label="Principal" className="my-auto flex flex-col gap-3 font-display text-3xl leading-tight">
             {[...LINKS, ...MORE].map(([to, label]) => (
-              <NavLink key={to} to={to} className={({ isActive }) => (isActive ? 'text-chama' : '')}>
+              <NavLink key={to} viewTransition to={to} className={({ isActive }) => (isActive ? 'text-chama' : '')}>
                 {label}
               </NavLink>
             ))}
@@ -64,14 +71,30 @@ function MobileMenu() {
 }
 
 export function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const main = useRef<HTMLElement>(null);
   const previous = useRef(pathname);
+  const smooth = useRef<ReturnType<typeof smoothScroll>>(undefined);
   useEffect(() => {
     // Ao trocar de página, o leitor de tela e o teclado recomeçam no conteúdo novo.
     if (previous.current !== pathname) main.current?.focus({ preventScroll: true });
     previous.current = pathname;
   }, [pathname]);
+  // Logo depois do ScrollRestoration, que é filho: a inércia não desfaz a posição restaurada.
+  useLayoutEffect(() => smooth.current?.settle(), [key]);
+
+  useEffect(() => {
+    if (!matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) return;
+    let mounted = true;
+    void import('../motion/smooth').then((module) => {
+      if (mounted) smooth.current = module.smoothScroll();
+    });
+    return () => {
+      mounted = false;
+      smooth.current?.destroy();
+      smooth.current = undefined;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(preload3D, 2500);
@@ -84,15 +107,15 @@ export function Layout() {
         Pular para o conteúdo
       </a>
       <header
-        className={`z-10 flex items-center justify-between gap-6 px-margem py-4 ${pathname === '/' ? 'absolute inset-x-0 top-0' : ''}`}
+        className={`cabecalho z-10 flex items-center justify-between gap-6 px-margem py-4 ${pathname === '/' ? 'absolute inset-x-0 top-0' : ''}`}
       >
-        <Link to="/" className="font-display text-xl">
+        <Link viewTransition to="/" className="font-display text-xl">
           Brasa 63
         </Link>
         <div className="flex items-center gap-6 lg:gap-9">
           <nav aria-label="Principal" className="hidden gap-6 md:flex lg:gap-9">
             {LINKS.map(([to, label]) => (
-              <NavLink key={to} to={to} className={navClass}>
+              <NavLink key={to} viewTransition to={to} className={navClass}>
                 {label}
               </NavLink>
             ))}
@@ -112,7 +135,7 @@ export function Layout() {
         </p>
         <nav aria-label="Rodapé" className="flex gap-6">
           {MORE.map(([to, label]) => (
-            <NavLink key={to} to={to} className={navClass}>
+            <NavLink key={to} viewTransition to={to} className={navClass}>
               {label}
             </NavLink>
           ))}

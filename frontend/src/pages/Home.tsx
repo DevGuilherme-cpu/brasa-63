@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { useProducts } from '../api/queries';
 import { money } from '../app/format';
 import { BurgerGrid } from '../components/BurgerCard';
 import { AddButton, Failure, Loading } from '../components/ui';
 import { GAP, MODEL_KEYS, stack, withIds } from '../three/burger';
+import { useHeroScroll } from '../motion/heroScroll';
 import { BurgerStage } from '../three/BurgerStage';
+import { isLoaded, onProgress } from '../three/load';
 import './home.css';
 
 /** De cima para baixo: nome, texto e altura do meio da peça a partir da base dela. */
@@ -22,46 +24,42 @@ const STEPS = [
 const LAYERS = withIds(MODEL_KEYS);
 const SIZES = stack(MODEL_KEYS);
 const LAST = STEPS.length;
-
-/** -1: abertura. 0 a 7: camada em destaque. 8: burger fechado. */
-function useStep() {
-  const section = useRef<HTMLElement>(null);
-  const [step, setStep] = useState(-1);
-  useEffect(() => {
-    const measure = () => {
-      if (!section.current) return;
-      const { top, height } = section.current.getBoundingClientRect();
-      const p = -top / (height - innerHeight);
-      setStep(
-        p > 0.86 ? LAST : p < 0.06 ? -1 : Math.max(0, Math.min(LAST - 1, Math.floor(((p - 0.08) / 0.76) * LAST))),
-      );
-    };
-    measure();
-    addEventListener('scroll', measure, { passive: true });
-    addEventListener('resize', measure);
-    return () => {
-      removeEventListener('scroll', measure);
-      removeEventListener('resize', measure);
-    };
-  }, []);
-  return { section, step };
-}
+/** Em rede lenta, o burger se abre em imagens e o 3D entra depois. */
+const PATIENCE = 2500;
 
 function Hero() {
-  const { section, step } = useStep();
-  // Chega fechado e se abre sozinho uma vez.
+  const { section, step } = useHeroScroll();
+  // Chega fechado e no escuro, esquenta com o que já baixou do 3D e se abre uma vez.
+  const [settled, setSettled] = useState(isLoaded);
   const [arrived, setArrived] = useState(false);
+  const onSettled = useCallback(() => setSettled(true), []);
+  const scene = useRef<HTMLDivElement>(null);
+  const percent = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const timer = setTimeout(() => setArrived(true), 700);
+    const timer = setTimeout(() => setArrived(true), settled ? 350 : PATIENCE);
     return () => clearTimeout(timer);
-  }, []);
+  }, [settled]);
+  useEffect(
+    () =>
+      onProgress((progress) => {
+        scene.current?.style.setProperty('--calor', String(progress));
+        if (percent.current) percent.current.textContent = String(Math.round(progress * 100));
+      }),
+    [],
+  );
   const house = useProducts().data?.find((product) => product.slug === 'brasa-63');
   const phase = step < 0 ? 'abertura' : step === LAST ? 'fecho' : 'camadas';
   const open = arrived && step !== LAST ? 1 : 0;
 
   return (
     <section ref={section} className="palco">
-      <div className="cena" data-fase={phase} style={{ '--open': open } as CSSProperties}>
+      <div
+        ref={scene}
+        className="cena"
+        data-fase={phase}
+        data-acesa={settled || arrived}
+        style={{ '--open': open } as CSSProperties}
+      >
         <div className="brasa cena-brasa" />
         <h1 className="pilha" aria-label="Brasa 63: pão, cebola, tomate, alface, bacon, queijo, carne e pão">
           {STEPS.map(([name, , middle], i) => (
@@ -83,6 +81,7 @@ function Hero() {
         <div className="cena-burger">
           <BurgerStage
             embers
+            onSettled={onSettled}
             layers={LAYERS}
             open={open}
             frame={0}
@@ -103,9 +102,12 @@ function Hero() {
             {text}
           </p>
         ))}
+        <p className="acendendo" aria-hidden="true">
+          Acendendo a brasa, <span ref={percent}>0</span>%
+        </p>
         <div className="abertura">
           <p>Oito camadas, nesta ordem. Hambúrguer artesanal na brasa, em Palmas.</p>
-          <Link to="/cardapio" className="botao">
+          <Link viewTransition to="/cardapio" className="botao">
             Ver cardápio
           </Link>
         </div>
@@ -151,7 +153,7 @@ export function Home() {
           <p className="max-w-[42ch] text-lg">
             Escolha as camadas e a ordem. O burger cresce na tela e o preço acompanha.
           </p>
-          <Link to="/monte" className="botao">
+          <Link viewTransition to="/monte" className="botao">
             Montar meu burger
           </Link>
         </div>
@@ -160,7 +162,7 @@ export function Home() {
           <p className="max-w-[42ch] text-lg">
             De terça a domingo, em três turnos: 18h, 20h e 22h. Mesas de até 8 pessoas.
           </p>
-          <Link to="/reservas" className="botao">
+          <Link viewTransition to="/reservas" className="botao">
             Reservar mesa
           </Link>
         </div>

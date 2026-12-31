@@ -5,7 +5,7 @@ export function NotFound() {
   return (
     <Page title="Página não encontrada" heading="Esta página queimou">
       <p className="mb-8 max-w-[50ch] text-lg">O endereço não existe ou saiu do cardápio.</p>
-      <Link to="/cardapio" className="botao">
+      <Link viewTransition to="/cardapio" className="botao">
         Ver cardápio
       </Link>
     </Page>

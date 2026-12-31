@@ -155,3 +155,37 @@ test('sem WebGL, o início mostra o burger em imagens', async ({ page }) => {
     expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(800);
   }
 });
+
+test('do card ao produto e de volta, com a transição de página', async ({ page }) => {
+  await page.goto('/cardapio');
+  await page.getByRole('link', { name: /Jalapão/ }).click();
+  await expect(heading(page, 'Jalapão')).toBeVisible();
+  await page.goBack();
+  await expect(heading(page, 'Cardápio')).toBeVisible();
+  await page.getByRole('button', { name: /Adicionar Brasa 63/ }).click();
+  await expect(page.getByRole('link', { name: /Carrinho 1 item/ })).toBeVisible();
+});
+
+test('com movimento reduzido, o início já chega aceso e a rolagem não move a câmera', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const scene = page.locator('.cena');
+  await expect(scene).toHaveAttribute('data-acesa', 'true');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.evaluate(() => scrollTo(0, innerHeight * 5.4 * 0.5));
+  await expect(page.locator('.ferro-quente')).toHaveCount(1);
+  expect(await scene.evaluate((node) => Number(getComputedStyle(node).getPropertyValue('--eleva')))).toBeCloseTo(0.1);
+});
+
+test.describe('sem a câmera', () => {
+  test.use({ allowed: [/module script|heroTimeline/i] });
+  test('sem o arquivo da câmera, a rolagem ainda conta a história e chega ao pedido', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'o caminho é o mesmo');
+    await page.route('**/heroTimeline-*.js', (route) =>
+      route.fulfill({ status: 200, contentType: 'text/html', body: '' }),
+    );
+    await page.goto('/');
+    await page.evaluate(() => scrollTo(0, innerHeight * 5.4 * 0.95));
+    await expect(page.getByRole('button', { name: 'Adicionar ao carrinho Brasa 63' })).toBeVisible();
+  });
+});

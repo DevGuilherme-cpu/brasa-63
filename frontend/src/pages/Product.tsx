@@ -20,7 +20,7 @@ function Details({ product }: { product: ProductDetail }) {
     >
       <title>{`${product.name} | Brasa 63`}</title>
       {hasBurger && (
-        <div className="relative">
+        <div className="relative" style={{ viewTransitionName: 'burger' }}>
           <div className="brasa-atras" />
           <BurgerStage
             drag
@@ -77,7 +77,7 @@ function Details({ product }: { product: ProductDetail }) {
         ) : (
           <p className="mt-4">
             Esgotado por hoje.{' '}
-            <Link to="/cardapio" className="link">
+            <Link viewTransition to="/cardapio" className="link">
               Ver o resto do cardápio
             </Link>
           </p>
