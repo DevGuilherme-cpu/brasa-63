@@ -166,10 +166,6 @@
 .cabecalho {
   view-transition-name: cabecalho;
 }
-/* Clique dado durante a troca já vale na página nova. */
-::view-transition {
-  pointer-events: none;
-}
 ::view-transition-old(root) {
   animation: apaga 220ms both;
 }

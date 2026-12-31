@@ -1,19 +1,19 @@
 import {
   Component,
-  lazy,
   Suspense,
   useEffect,
   useRef,
   useState,
+  type ComponentType,
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
 } from 'react';
 import { GAP, SPRITE, stack, type Layer } from './burger';
+import type { CanvasProps } from './BurgerCanvas';
 import { loadCanvas } from './load';
 import './stage.css';
 
-const BurgerCanvas = lazy(loadCanvas);
 // O nome do arquivo muda junto com o conteúdo, então o navegador pode guardar para sempre.
 const SPRITES = import.meta.glob<string>('../assets/layers/*.webp', { eager: true, query: '?url', import: 'default' });
 
@@ -110,6 +110,19 @@ export function BurgerStage({
 }: StageProps) {
   const [use3D, setUse3D] = useState(canUse3D);
   const [ready, setReady] = useState(false);
+  // Sem React.lazy, que guardaria uma falha de rede até recarregar: a próxima tela tenta de novo.
+  const [BurgerCanvas, setBurgerCanvas] = useState<ComponentType<CanvasProps>>();
+  useEffect(() => {
+    if (!use3D) return;
+    let mounted = true;
+    loadCanvas().then(
+      (module) => mounted && setBurgerCanvas(() => module.default),
+      () => mounted && setUse3D(false),
+    );
+    return () => {
+      mounted = false;
+    };
+  }, [use3D]);
   const settled = ready || !use3D;
   useEffect(() => {
     if (settled) onSettled?.();
@@ -128,7 +141,7 @@ export function BurgerStage({
       onPointerMove={drag ? onPointerMove : undefined}
     >
       <BurgerSprites layers={layers} className={use3D && ready ? 'invisible' : ''} />
-      {use3D && (
+      {use3D && BurgerCanvas && (
         <Fallback onError={() => setUse3D(false)}>
           <Suspense>
             <div className={ready ? 'absolute inset-0' : 'absolute inset-0 opacity-0'}>

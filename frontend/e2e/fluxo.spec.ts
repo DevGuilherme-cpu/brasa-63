@@ -189,3 +189,18 @@ test.describe('sem a câmera', () => {
     await expect(page.getByRole('button', { name: 'Adicionar ao carrinho Brasa 63' })).toBeVisible();
   });
 });
+
+test('clique dado durante a troca de página não se perde', async ({ page }) => {
+  await page.goto('/cardapio/jalapao');
+  const box = (await page.getByRole('button', { name: /Adicionar ao carrinho/ }).boundingBox())!;
+  test.skip(box.y + box.height > page.viewportSize()!.height, 'no celular o botão fica abaixo da dobra');
+  await page.goto('/cardapio');
+  // Com a receita em cache, a página do produto já nasce com o botão.
+  await expect(page.locator('article').nth(1).locator('img').first()).toBeVisible();
+  await page.getByRole('link', { name: /Jalapão/ }).click();
+  const moving = () =>
+    document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement?.startsWith('::view-transition'));
+  await page.waitForFunction(moving);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByRole('link', { name: /Carrinho 1 item/ })).toBeVisible();
+});

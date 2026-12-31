@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { clickThrough } from '../motion/clickThrough';
 import type { smoothScroll } from '../motion/smooth';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { preload3D } from '../three/BurgerStage';
@@ -20,14 +21,15 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
 function CartLink() {
   const count = useCart((cart) => countItems(cart.lines));
   // Só pula quando algo muda, não a cada carregamento da página.
-  const [initial] = useState(count);
+  const [seen, setSeen] = useState({ count, changed: false });
+  if (seen.count !== count) setSeen({ count, changed: true });
   return (
     <NavLink viewTransition to="/carrinho" className={navClass}>
       Carrinho
       {count > 0 && (
         <span
           key={count}
-          className={`ml-2 inline-block min-w-6 bg-brasa px-1.5 text-center text-sm font-semibold text-tinta ${count === initial ? '' : 'pulo'}`}
+          className={`ml-2 inline-block min-w-6 bg-brasa px-1.5 text-center text-sm font-semibold text-tinta ${seen.changed ? 'pulo' : ''}`}
         >
           {count}
           <span className="sr-only">{count === 1 ? ' item' : ' itens'}</span>
@@ -95,6 +97,8 @@ export function Layout() {
       smooth.current = undefined;
     };
   }, []);
+
+  useEffect(clickThrough, []);
 
   useEffect(() => {
     const timer = setTimeout(preload3D, 2500);

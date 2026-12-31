@@ -38,3 +38,13 @@ test('a abertura mostra o progresso, some quando o 3D fica pronto e a rolagem mo
   await page.evaluate(() => scrollTo(0, innerHeight * 5.4 * 0.41));
   await expect.poll(elevation).toBeGreaterThan(0.28);
 });
+
+test('se o 3D não baixar, ficam as imagens e a próxima tela tenta de novo', async ({ page }) => {
+  await page.route('**/BurgerCanvas-*.js', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('.cena')).toHaveAttribute('data-acesa', 'true');
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await page.unroute('**/BurgerCanvas-*.js');
+  await page.getByRole('link', { name: 'Monte seu burger' }).first().click();
+  await expect(page.locator('canvas')).toBeVisible();
+});
