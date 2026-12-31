@@ -2,7 +2,6 @@ import type { components } from './schema';
 
 type Schemas = components['schemas'];
 export type Product = Schemas['Product'];
-export type ProductDetail = Schemas['ProductDetail'];
 export type Ingredient = Schemas['Ingredient'];
 export type Category = Schemas['Category'];
 export type OrderItemInput = Schemas['OrderItemInput'];

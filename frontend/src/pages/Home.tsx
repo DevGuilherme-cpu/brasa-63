@@ -142,9 +142,12 @@ export function Home() {
     <>
       <title>Brasa 63 | Hambúrguer artesanal em Palmas</title>
       <Hero />
-      <section className="px-margem pt-secao" aria-label="Burgers da casa">
+      <section className="px-margem pt-secao" aria-labelledby="burgers-da-casa">
+        <h2 id="burgers-da-casa" className="sr-only">
+          Burgers da casa
+        </h2>
         {products.isPending && <Loading />}
-        {products.isError && <Failure error={products.error} retry={() => void products.refetch()} />}
+        {products.isError && !products.data && <Failure error={products.error} retry={() => void products.refetch()} />}
         {products.data && <BurgerGrid products={products.data.filter((product) => product.category === 'burgers')} />}
       </section>
       <section className="grid gap-x-10 gap-y-16 px-margem pt-20 md:grid-cols-2">

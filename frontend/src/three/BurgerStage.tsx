@@ -110,15 +110,23 @@ export function BurgerStage({
 }: StageProps) {
   const [use3D, setUse3D] = useState(canUse3D);
   const [ready, setReady] = useState(false);
+  const [paused, setPaused] = useState(false);
   // Sem React.lazy, que guardaria uma falha de rede até recarregar: a próxima tela tenta de novo.
   const [BurgerCanvas, setBurgerCanvas] = useState<ComponentType<CanvasProps>>();
+  const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!use3D) return;
     let mounted = true;
-    loadCanvas().then(
-      (module) => mounted && setBurgerCanvas(() => module.default),
-      () => mounted && setUse3D(false),
-    );
+    // Primeiro o que já dá para ver: junto com as imagens, o 3D disputaria a rede do celular com elas.
+    const images = [...(stage.current?.querySelectorAll('img') ?? [])];
+    void Promise.allSettled(images.map((image) => image.decode()))
+      // Decodificada ainda não é pintada: 100 ms bastam para ela aparecer.
+      .then(() => new Promise((painted) => setTimeout(painted, 100)))
+      .then(loadCanvas)
+      .then(
+        (module) => mounted && setBurgerCanvas(() => module.default),
+        () => mounted && setUse3D(false),
+      );
     return () => {
       mounted = false;
     };
@@ -132,31 +140,41 @@ export function BurgerStage({
     if (event.buttons & 1) turn.current += event.movementX * 0.012;
   };
   return (
-    <div
-      role="img"
-      aria-label={label}
-      className={`palco-burger ${drag && use3D ? 'cursor-grab touch-pan-y active:cursor-grabbing' : ''} ${className}`}
-      style={{ '--open': open, '--frame': frame } as CSSProperties}
-      onPointerDown={drag ? (event) => event.currentTarget.setPointerCapture(event.pointerId) : undefined}
-      onPointerMove={drag ? onPointerMove : undefined}
-    >
-      <BurgerSprites layers={layers} className={use3D && ready ? 'invisible' : ''} />
-      {use3D && BurgerCanvas && (
-        <Fallback onError={() => setUse3D(false)}>
-          <Suspense>
-            <div className={ready ? 'absolute inset-0' : 'absolute inset-0 opacity-0'}>
-              <BurgerCanvas
-                layers={layers}
-                turn={turn}
-                drop={drop}
-                embers={embers}
-                onReady={() => setReady(true)}
-                onLost={() => setUse3D(false)}
-              />
-            </div>
-          </Suspense>
-        </Fallback>
+    <>
+      <div
+        ref={stage}
+        role="img"
+        aria-label={label}
+        className={`palco-burger ${drag && use3D ? 'cursor-grab touch-pan-y active:cursor-grabbing' : ''} ${className}`}
+        style={{ '--open': open, '--frame': frame } as CSSProperties}
+        onPointerDown={drag ? (event) => event.currentTarget.setPointerCapture(event.pointerId) : undefined}
+        onPointerMove={drag ? onPointerMove : undefined}
+      >
+        <BurgerSprites layers={layers} className={use3D && ready ? 'invisible' : ''} />
+        {use3D && BurgerCanvas && (
+          <Fallback onError={() => setUse3D(false)}>
+            <Suspense>
+              <div className={ready ? 'absolute inset-0' : 'absolute inset-0 opacity-0'}>
+                <BurgerCanvas
+                  layers={layers}
+                  turn={turn}
+                  drop={drop}
+                  embers={embers}
+                  paused={paused}
+                  onReady={() => setReady(true)}
+                  onLost={() => setUse3D(false)}
+                />
+              </div>
+            </Suspense>
+          </Fallback>
+        )}
+      </div>
+      {use3D && ready && (
+        <button type="button" className="pausa link" onClick={() => setPaused(!paused)}>
+          {paused ? 'Retomar' : 'Pausar'}
+          <span className="sr-only"> animação do burger</span>
+        </button>
       )}
-    </div>
+    </>
   );
 }

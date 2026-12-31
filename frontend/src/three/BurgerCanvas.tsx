@@ -8,6 +8,7 @@ import {
   type Mesh,
   type MeshStandardMaterial,
   type ShaderMaterial,
+  type Texture,
 } from 'three';
 import { FOV, layerY, stack, type Layer } from './burger';
 import MODEL from '../assets/burger.glb?url';
@@ -20,12 +21,14 @@ export interface CanvasProps {
   turn: { current: number };
   drop: boolean;
   embers: boolean;
+  /** Para o que se move sozinho; arrastar, rolar e montar continuam. */
+  paused: boolean;
   onReady: () => void;
   /** A placa de vídeo derrubou a cena: voltam as imagens. */
   onLost: () => void;
 }
 
-function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'onLost'>) {
+function Burger({ layers, turn, drop, paused, onReady }: Omit<CanvasProps, 'embers' | 'onLost'>) {
   const { nodes } = useGLTF(MODEL, false);
   const { gl, camera } = useThree();
   const sizes = useMemo(() => stack(layers.map((layer) => layer.key)), [layers]);
@@ -51,7 +54,7 @@ function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'o
     const s = state.current;
     const open = Number(css.getPropertyValue('--open'));
     const giro = Number(css.getPropertyValue('--giro'));
-    s.spin += dt * 0.2;
+    if (!paused) s.spin += dt * 0.2;
     s.turn = MathUtils.damp(s.turn, turn.current, 8, dt);
     s.px = MathUtils.damp(s.px, pointer.current.x, 4, dt);
     s.py = MathUtils.damp(s.py, pointer.current.y, 4, dt);
@@ -103,7 +106,7 @@ function Burger({ layers, turn, drop, onReady }: Omit<CanvasProps, 'embers' | 'o
 }
 
 const EMBERS = 46;
-function Embers() {
+function Embers({ paused }: { paused: boolean }) {
   const material = useRef<ShaderMaterial>(null);
   const { positions, phases, uniforms } = useMemo(() => {
     // Sequência de razão áurea: espalha sem sorteio, igual em toda carga.
@@ -118,7 +121,7 @@ function Embers() {
     };
   }, []);
   useFrame((_, delta) => {
-    if (!material.current) return;
+    if (!material.current || paused) return;
     const { t, sopro } = material.current.uniforms;
     const dt = Math.min(delta, 0.05);
     // A brasa chega soprada, com a abertura do burger, e assenta.
@@ -150,11 +153,11 @@ function Embers() {
 }
 
 /** Um véu de fumaça atrás do burger. Preso à tela do 3D, some antes da borda em qualquer enquadramento. */
-function Smoke() {
+function Smoke({ paused }: { paused: boolean }) {
   const material = useRef<ShaderMaterial>(null);
   const uniforms = useMemo(() => ({ t: { value: 0 } }), []);
   useFrame((_, dt) => {
-    if (material.current) material.current.uniforms.t!.value += Math.min(dt, 0.05);
+    if (material.current && !paused) material.current.uniforms.t!.value += Math.min(dt, 0.05);
   });
   return (
     <mesh frustumCulled={false} renderOrder={-1}>
@@ -184,12 +187,22 @@ function Warmup({ onWarm }: { onWarm: () => void }) {
   const { gl, scene, camera } = useThree();
   useEffect(() => {
     let mounted = true;
-    scene.traverse((object) => {
-      const { map, normalMap } = ((object as Mesh).material ?? {}) as MeshStandardMaterial;
-      if (map) gl.initTexture(map);
-      if (normalMap) gl.initTexture(normalMap);
-    });
-    void gl.compileAsync(scene, camera).then(() => mounted && onWarm());
+    void (async () => {
+      const textures = new Set<Texture>();
+      scene.traverse((object) => {
+        const { map, normalMap } = ((object as Mesh).material ?? {}) as MeshStandardMaterial;
+        if (map) textures.add(map);
+        if (normalMap) textures.add(normalMap);
+      });
+      // Uma por vez, devolvendo a vez ao navegador: todas juntas travam o toque num celular.
+      for (const texture of textures) {
+        gl.initTexture(texture);
+        await new Promise((next) => setTimeout(next));
+        if (!mounted) return;
+      }
+      await gl.compileAsync(scene, camera);
+      if (mounted) onWarm();
+    })();
     return () => {
       mounted = false;
     };
@@ -233,8 +246,8 @@ export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps)
         <Suspense>
           <Lights />
           <Burger {...burger} />
-          {embers && <Embers />}
-          {embers && <Smoke />}
+          {embers && <Embers paused={burger.paused} />}
+          {embers && <Smoke paused={burger.paused} />}
           <Warmup onWarm={onWarm} />
         </Suspense>
       </Canvas>

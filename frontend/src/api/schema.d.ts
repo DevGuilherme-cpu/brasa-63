@@ -398,22 +398,6 @@ export interface components {
             readonly price: string;
             readonly available: boolean;
             allergens: string[];
-        };
-        ProductDetail: {
-            /** Identificador */
-            readonly slug: string;
-            /** Nome */
-            readonly name: string;
-            /** Descrição */
-            readonly description: string;
-            category: string;
-            /**
-             * Preço
-             * Format: decimal
-             */
-            readonly price: string;
-            readonly available: boolean;
-            allergens: string[];
             recipe: components["schemas"]["RecipeItem"][];
         };
         ProductItemInput: {
@@ -875,7 +859,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductDetail"];
+                    "application/json": components["schemas"]["Product"];
                 };
             };
             404: {

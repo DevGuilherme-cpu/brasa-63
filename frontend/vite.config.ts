@@ -8,7 +8,7 @@ const api = { target: process.env.API_URL ?? 'http://127.0.0.1:8063', changeOrig
 // O painel (/admin) e os estáticos dele saem pelo mesmo endereço do site.
 const proxy = { '/api': api, '/admin': api, '/static': api };
 
-// O nome dos arquivos em /assets muda com o conteúdo: podem ficar no cache por um ano. O Nginx repete isto na etapa 6.
+// O nome dos arquivos em /assets muda com o conteúdo: podem ficar no cache por um ano. O Nginx repete isto.
 const cacheAssets: Plugin = {
   name: 'cache-assets',
   configurePreviewServer(server) {

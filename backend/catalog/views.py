@@ -7,7 +7,6 @@ from .models import Category, Ingredient, Product
 from .serializers import (
     CategorySerializer,
     IngredientSerializer,
-    ProductDetailSerializer,
     ProductSerializer,
 )
 
@@ -39,10 +38,10 @@ class ProductList(ListAPIView):
         return Product.objects.none() if "\0" in category else ACTIVE_PRODUCTS.filter(category__slug=category)
 
 
-@extend_schema(responses={200: ProductDetailSerializer, **errors(404, 429)})
+@extend_schema(responses={200: ProductSerializer, **errors(404, 429)})
 class ProductDetail(RetrieveAPIView):
     queryset = ACTIVE_PRODUCTS
-    serializer_class = ProductDetailSerializer
+    serializer_class = ProductSerializer
     lookup_field = "slug"
     throttle_scope = "product"
 

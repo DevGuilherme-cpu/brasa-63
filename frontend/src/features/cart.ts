@@ -23,7 +23,8 @@ interface Cart {
   add: (line: Omit<CartLine, 'id'>) => string | null;
   setQuantity: (id: string, quantity: number) => void;
   remove: (id: string) => void;
-  clear: () => void;
+  /** Tira só o que foi pedido: algo pode ter entrado durante o envio. */
+  take: (items: OrderItemInput[]) => void;
 }
 
 const lineId = (choice: Choice) =>
@@ -57,7 +58,15 @@ export const useCart = create<Cart>()(
       setQuantity: (id, quantity) =>
         set({ lines: get().lines.map((line) => (line.id === id ? { ...line, quantity } : line)) }),
       remove: (id) => set({ lines: get().lines.filter((line) => line.id !== id) }),
-      clear: () => set({ lines: [] }),
+      take: (items) => {
+        const sent = new Map(items.map((item) => [lineId(item as Choice), item.quantity]));
+        set({
+          lines: get().lines.flatMap((line) => {
+            const quantity = line.quantity - (sent.get(line.id) ?? 0);
+            return quantity > 0 ? [{ ...line, quantity }] : [];
+          }),
+        });
+      },
     }),
     { name: 'brasa63-carrinho', version: 1 },
   ),

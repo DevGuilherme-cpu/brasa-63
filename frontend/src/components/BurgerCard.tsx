@@ -1,7 +1,6 @@
 import type { PointerEvent } from 'react';
 import { Link, useViewTransitionState } from 'react-router';
 import type { Product } from '../api/client';
-import { useProduct } from '../api/queries';
 import { money } from '../app/format';
 import { layersOf, withIds } from '../three/burger';
 import { BurgerSprites } from '../three/BurgerStage';
@@ -21,9 +20,7 @@ function level({ currentTarget }: PointerEvent<HTMLElement>) {
 
 /** O desenho sai da própria receita. Passar o mouse abre as camadas. */
 export function BurgerCard({ product }: { product: Product }) {
-  // Já deixa a receita em cache: a página do produto abre pronta.
-  const recipe = useProduct(product.slug).data?.recipe;
-  const layers = layersOf(recipe ?? []);
+  const layers = layersOf(product.recipe);
   const path = `/cardapio/${product.slug}`;
   // Só o burger escolhido viaja até a página do produto, e volta dela.
   const travels = useViewTransitionState(path);

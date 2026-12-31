@@ -1,9 +1,12 @@
 import { useMutation } from '@tanstack/react-query';
 import { request, type Contact as Message } from '../api/client';
-import { Field, fieldError, FormError, Page, useFocusInvalid } from '../components/ui';
+import { DemoNotice, Field, fieldError, focusOn, FormError, Page, useFocusInvalid } from '../components/ui';
 
 export function Contact() {
-  const send = useMutation({ mutationFn: (body: Message) => request<Message>('/contact/', { body }) });
+  const send = useMutation({
+    mutationFn: (body: Message) => request<Message>('/contact/', { body }),
+    onSuccess: () => focusOn('titulo'),
+  });
   const form = useFocusInvalid(send.error);
   const messageError = fieldError(send.error, 'message');
   return (
@@ -31,6 +34,7 @@ export function Contact() {
               });
             }}
           >
+            <DemoNotice />
             <Field name="name" label="Nome" autoComplete="name" required error={fieldError(send.error, 'name')} />
             <Field
               name="email"

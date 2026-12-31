@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 
 test('com placa de vídeo, o burger é 3D e a rolagem destaca uma camada por vez', async ({ page }) => {
   await page.goto('/');
@@ -47,4 +48,31 @@ test('se o 3D não baixar, ficam as imagens e a próxima tela tenta de novo', as
   await page.unroute('**/BurgerCanvas-*.js');
   await page.getByRole('link', { name: 'Monte seu burger' }).first().click();
   await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('o botão pausa o giro automático do burger', async ({ page }) => {
+  await page.goto('/monte');
+  const canvas = page.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(1500);
+  const pixels = async () =>
+    sharp(await canvas.screenshot())
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+  // Com tolerância: a nitidez se ajusta à máquina e muda de leve as bordas.
+  const turned = async () => {
+    const before = await pixels();
+    await page.waitForTimeout(1000);
+    const after = await pixels();
+    return before.filter((value, i) => Math.abs(value - (after[i] ?? 0)) > 24).length > before.length / 100;
+  };
+  expect(await turned()).toBe(true);
+  await page.getByRole('button', { name: 'Pausar animação do burger' }).click();
+  await page.mouse.move(5, 5);
+  // O burger termina de acompanhar o ponteiro e a nitidez assenta; girando, nunca ficaria igual.
+  await expect.poll(turned, { timeout: 15_000 }).toBe(false);
+  await page.getByRole('button', { name: 'Retomar animação do burger' }).click();
+  expect(await turned()).toBe(true);
 });

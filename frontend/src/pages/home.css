@@ -46,6 +46,12 @@
   transform: translate(calc(-50% + var(--x)), calc(-1 * var(--sobe)));
   transition: transform 0.9s var(--ease-corte);
 }
+/* No canto de baixo da tela: desfaz o deslocamento do burger, que é o pai. */
+.cena-burger .pausa {
+  top: auto;
+  right: calc(var(--x) + var(--caixa) / 2 - 50vw + var(--spacing-margem) - 0.75rem);
+  bottom: calc(1svh - var(--sobe));
+}
 /* Enquanto o 3D baixa, a brasa sobe e ilumina o burger: --calor é a fração já pronta. */
 .cena-burger .camadas {
   filter: brightness(calc(0.12 + 0.88 * var(--calor, 0)));
@@ -167,7 +173,7 @@
   .nota {
     left: var(--spacing-margem);
     top: auto;
-    bottom: 5svh;
+    bottom: 8svh;
     width: auto;
     transform: none;
   }

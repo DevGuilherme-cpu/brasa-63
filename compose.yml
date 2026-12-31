@@ -72,6 +72,17 @@ services:
       start_period: 20s
       start_interval: 1s
 
+  # Só no site público (COMPOSE_PROFILES=publico): de hora em hora, apaga dados de visitantes com mais de
+  # um dia e repõe o estoque.
+  cleanup:
+    <<: *app
+    profiles: [publico]
+    init: true
+    restart: unless-stopped
+    command: ["sh", "-c", "while true; do python manage.py clean_demo; sleep 3600; done"]
+    depends_on:
+      setup: { condition: service_completed_successfully }
+
   web:
     image: brasa63-web
     build: { context: ., target: web }

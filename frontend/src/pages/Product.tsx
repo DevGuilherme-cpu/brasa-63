@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ApiError, type ProductDetail } from '../api/client';
+import { ApiError, type Product } from '../api/client';
 import { useProduct } from '../api/queries';
 import { money } from '../app/format';
 import { AddButton, Failure, Loading, MAX_QUANTITY, Stepper } from '../components/ui';
@@ -8,7 +8,7 @@ import { frameFor, layersOf, stack, withIds } from '../three/burger';
 import { BurgerStage } from '../three/BurgerStage';
 import { NotFound } from './NotFound';
 
-function Details({ product }: { product: ProductDetail }) {
+function Details({ product }: { product: Product }) {
   const [quantity, setQuantity] = useState(1);
   const [open, setOpen] = useState(false);
   const keys = useMemo(() => layersOf(product.recipe), [product]);
@@ -91,7 +91,8 @@ export function ProductPage() {
   const { slug = '' } = useParams();
   const product = useProduct(slug);
   if (product.error instanceof ApiError && product.error.status === 404) return <NotFound />;
-  if (product.isError)
+  // Uma falha ao atualizar não apaga o que já está na tela.
+  if (product.isError && !product.data)
     return (
       <div className="px-margem">
         <Failure error={product.error} retry={() => void product.refetch()} />

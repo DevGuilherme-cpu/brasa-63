@@ -3,6 +3,7 @@ import { orderQuery, queryClient, useCreateOrder, useQuote } from '../api/querie
 import { ApiError } from '../api/client';
 import { money } from '../app/format';
 import {
+  DemoNotice,
   Field,
   fieldError,
   focusOn,
@@ -24,14 +25,14 @@ const lineError = (error: Error | null, index: number) =>
     : undefined;
 
 export function Cart() {
-  const { lines, setQuantity, remove, clear } = useCart();
+  const { lines, setQuantity, remove, take } = useCart();
   const items = toItems(lines);
   const quote = useQuote(items);
   const navigate = useNavigate();
-  const create = useCreateOrder((order) => {
+  const create = useCreateOrder((order, sent) => {
     queryClient.setQueryData(orderQuery(order.public_id).queryKey, order);
     void navigate(`/pedido/${order.public_id}`);
-    clear();
+    take(sent.items);
   });
   const form = useFocusInvalid(create.error);
   const priced = quote.data?.items.length === lines.length ? quote.data : undefined;
@@ -54,7 +55,8 @@ export function Cart() {
     <Page title="Carrinho">
       <div className="grid gap-x-16 gap-y-12 lg:grid-cols-[1.6fr_1fr]">
         <div>
-          <ul>
+          {/* Durante o envio, o que está na tela é o que foi pedido. */}
+          <ul inert={create.isPending}>
             {lines.map((line, i) => (
               <li
                 key={line.id}
@@ -116,6 +118,7 @@ export function Cart() {
           }}
         >
           <h2 className="text-2xl">Retirada no balcão</h2>
+          <DemoNotice />
           <Field
             name="customer_name"
             label="Nome"

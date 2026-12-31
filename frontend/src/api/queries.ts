@@ -10,7 +10,6 @@ import {
   type OrderInput,
   type OrderItemInput,
   type Product,
-  type ProductDetail,
   type Quote,
   type Reservation,
   type ReservationInput,
@@ -18,7 +17,11 @@ import {
 
 export const queryClient = new QueryClient({
   defaultOptions: {
+    // Sem isto, sem internet o envio ficaria parado sem aviso e sairia sozinho quando a rede voltasse.
+    mutations: { networkMode: 'always' },
     queries: {
+      networkMode: 'always',
+      refetchOnReconnect: true,
       staleTime: 60_000,
       // Erro 4xx não se resolve repetindo.
       retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
@@ -36,7 +39,13 @@ export const reservationQuery = (id: string) => get<Reservation>(`/reservations/
 
 export const useCategories = () => useQuery(get<Category[]>('/categories/'));
 export const useProducts = () => useQuery(get<Product[]>('/products/'));
-export const useProduct = (slug: string) => useQuery(get<ProductDetail>(`/products/${slug}/`));
+/** Vindo do cardápio, a página já abre com o que a lista trouxe. */
+export const useProduct = (slug: string) =>
+  useQuery({
+    ...get<Product>(`/products/${slug}/`),
+    initialData: () => queryClient.getQueryData<Product[]>(['/products/'])?.find((product) => product.slug === slug),
+    initialDataUpdatedAt: () => queryClient.getQueryState(['/products/'])?.dataUpdatedAt,
+  });
 export const useIngredients = () => useQuery(get<Ingredient[]>('/ingredients/'));
 
 export const useAvailability = (date: string, people: number) =>
@@ -71,7 +80,7 @@ export function useQuote(items: OrderItemInput[], enabled = true) {
  * dois registros. Guarda só o resumo do corpo, nunca nome ou telefone.
  * onSuccess roda mesmo que a pessoa já tenha saído da página.
  */
-function useCreate<Body, Result>(path: string, onSuccess: (result: Result) => void) {
+function useCreate<Body, Result>(path: string, onSuccess: (result: Result, body: Body) => void) {
   const slot = `brasa63-envio${path}`;
   return useMutation<Result, Error, Body>({
     mutationFn: async (body) => {
@@ -82,13 +91,13 @@ function useCreate<Body, Result>(path: string, onSuccess: (result: Result) => vo
       sessionStorage.setItem(slot, `${hash} ${key}`);
       return request<Result>(path, { body, key });
     },
-    onSuccess: (result) => {
+    onSuccess: (result, body) => {
       sessionStorage.removeItem(slot);
-      onSuccess(result);
+      onSuccess(result, body);
     },
   });
 }
-export const useCreateOrder = (onSuccess: (order: Order) => void) =>
+export const useCreateOrder = (onSuccess: (order: Order, input: OrderInput) => void) =>
   useCreate<OrderInput, Order>('/orders/', onSuccess);
 export const useCreateReservation = (onSuccess: (reservation: Reservation) => void) =>
   useCreate<ReservationInput, Reservation>('/reservations/', onSuccess);

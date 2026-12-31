@@ -56,6 +56,17 @@
   top: calc(100% - 0.12 * var(--u));
 }
 
+/* Fica no canto do palco; o pai é sempre posicionado. */
+.pausa {
+  position: absolute;
+  right: 0;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem;
+  font-size: var(--text-sm);
+  color: var(--color-cinza);
+}
+
 /* O card acompanha o ponteiro: BurgerCard escreve --px e --py, de -0,5 a 0,5. */
 .inclina {
   transform: perspective(50rem) rotateX(calc(var(--py, 0) * -14deg)) rotateY(calc(var(--px, 0) * 18deg));

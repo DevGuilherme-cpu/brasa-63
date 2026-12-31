@@ -5,7 +5,7 @@ const burger = (product: string, quantity = 1) =>
   ({ choice: { type: 'product', product }, name: product, detail: '', layers: [], quantity }) as const;
 const cart = () => useCart.getState();
 
-beforeEach(() => cart().clear());
+beforeEach(() => useCart.setState({ lines: [] }));
 
 test('o mesmo produto soma na linha que já existe', () => {
   cart().add({ ...burger('jalapao', 2), layers: [] });
@@ -36,4 +36,17 @@ test('respeita os limites da API: 20 por item e 20 itens', () => {
   for (let i = 1; i < MAX_LINES; i++) cart().add({ ...burger(`p${i}`), layers: [] });
   expect(cart().add({ ...burger('mais-um'), layers: [] })).toBe('Carrinho cheio');
   expect(cart().lines).toHaveLength(MAX_LINES);
+});
+
+test('depois do pedido, fica no carrinho o que entrou durante o envio', () => {
+  cart().add({ ...burger('jalapao', 2), layers: [] });
+  cart().add({ ...burger('agua'), layers: [] });
+  const sent = toItems(cart().lines);
+  cart().add({ ...burger('limonada'), layers: [] });
+  cart().add({ ...burger('jalapao'), layers: [] });
+  cart().take(sent);
+  expect(cart().lines.map(({ id, quantity }) => [id, quantity])).toEqual([
+    ['jalapao', 1],
+    ['limonada', 1],
+  ]);
 });

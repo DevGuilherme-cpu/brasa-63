@@ -2,7 +2,17 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { queryClient, reservationQuery, useAvailability, useCreateReservation } from '../api/queries';
 import { dayInPalmas, longDate } from '../app/format';
-import { Failure, Field, fieldError, FormError, Loading, Page, Stepper, useFocusInvalid } from '../components/ui';
+import {
+  DemoNotice,
+  Failure,
+  Field,
+  fieldError,
+  FormError,
+  Loading,
+  Page,
+  Stepper,
+  useFocusInvalid,
+} from '../components/ui';
 
 export function Reserve() {
   const [people, setPeople] = useState(2);
@@ -52,7 +62,7 @@ export function Reserve() {
             <legend className="mb-1.5">Turno{date && <span className="text-cinza"> de {longDate(date)}</span>}</legend>
             {!date ? (
               <p className="text-cinza">Escolha a data para ver os turnos.</p>
-            ) : slots.isError ? (
+            ) : slots.isError && !slots.data ? (
               <Failure error={slots.error} retry={() => void slots.refetch()} />
             ) : !slots.data ? (
               <Loading>Buscando mesas…</Loading>
@@ -95,6 +105,7 @@ export function Reserve() {
           </fieldset>
         </div>
         <div className="flex flex-col gap-5">
+          <DemoNotice />
           <Field
             name="name"
             label="Nome"
@@ -116,7 +127,7 @@ export function Reserve() {
           <button type="submit" className="botao" disabled={create.isPending || !time}>
             {create.isPending ? 'Reservando…' : time ? 'Reservar mesa' : 'Escolha um turno'}
           </button>
-          <p className="text-sm text-cinza">Reserva de demonstração. Dá para cancelar na página seguinte.</p>
+          <p className="text-sm text-cinza">Dá para cancelar na página seguinte.</p>
         </div>
       </form>
     </Page>

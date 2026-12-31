@@ -20,13 +20,13 @@ Este arquivo vale até a etapa 2. Depois, a fonte é o OpenAPI gerado em `/api/s
 | GET | `/reservations/{public_id}/` | ver reserva | 200 | 120/min |
 | POST | `/reservations/{public_id}/cancel/` | cancelar e liberar lugares | 200 | 5/min |
 | POST | `/contact/` | mensagem | 201 | 5/min |
-| GET | `/health/` | API e banco no ar | 200 | sem limite |
+| GET | `/health/` | API e banco no ar | 200 | só o geral |
 
 `POST /orders/` e `POST /reservations/` exigem o cabeçalho `Idempotency-Key: <uuid>`. Repetir a chave devolve 200 com o registro original. A mesma chave com outro conteúdo devolve 409 `idempotency_conflict`.
 
 ## Formatos
 
-Produto (a lista omite `recipe`):
+Produto, igual na lista e no detalhe:
 
 ```json
 {
@@ -128,7 +128,10 @@ Sempre o mesmo formato. Campo dentro de lista vem com o caminho: `"items.0.quant
 | 409 | `slot_full` | não cabe o grupo no turno |
 | 409 | `invalid_status` | ação impossível no status atual |
 | 409 | `idempotency_conflict` | chave repetida com outro conteúdo |
+| 413 | `validation_error` | corpo acima de 64 KB (Nginx) |
 | 415 | `unsupported_media_type` | corpo que não é JSON |
 | 429 | `throttled` | limite atingido, com `Retry-After` |
 | 500 | `server_error` | falha inesperada |
-| 503 | `unavailable` | banco fora do ar |
+| 503 | `unavailable` | banco fora do ar, ou API parada (Nginx) |
+
+Além dos limites por rota, o Nginx aceita 20 requisições por segundo por IP em toda a API, com folga de 60.

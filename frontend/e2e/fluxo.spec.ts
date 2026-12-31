@@ -143,6 +143,7 @@ test('contato envia a mensagem', async ({ page }) => {
   await page.getByLabel('Mensagem').fill('Olá');
   await page.getByRole('button', { name: 'Enviar mensagem' }).click();
   await expect(page.getByRole('status')).toContainText('Mensagem enviada');
+  await expect(heading(page, 'Fale com a gente')).toBeFocused();
 });
 
 test('sem WebGL, o início mostra o burger em imagens', async ({ page }) => {
@@ -203,4 +204,14 @@ test('clique dado durante a troca de página não se perde', async ({ page }) =>
   await page.waitForFunction(moving);
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByRole('link', { name: /Carrinho 1 item/ })).toBeVisible();
+});
+
+test('abrir outro endereço na mesma aba começa do topo', async ({ page }) => {
+  await page.goto('/cardapio');
+  await expect(page.getByRole('heading', { name: 'Bebidas' })).toBeVisible();
+  await page.evaluate(() => scrollTo(0, 400));
+  await page.goto('/monte');
+  await expect(page.getByRole('button', { name: 'Adicionar Queijo' })).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
 });

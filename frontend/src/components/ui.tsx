@@ -30,10 +30,11 @@ export const focusOn = (id: string) => document.getElementById(id)?.focus();
 export const messageOf = (error: Error) =>
   error instanceof ApiError ? error.message : 'Algo deu errado. Tente de novo.';
 
-export function Loading({ children = 'Carregando…' }: { children?: ReactNode }) {
+/** Sem texto próprio, é a página inteira: ocupa a tela, para o rodapé não aparecer e depois pular. */
+export function Loading({ children }: { children?: ReactNode }) {
   return (
-    <p role="status" className="py-10 text-cinza">
-      {children}
+    <p role="status" className={`py-10 text-cinza ${children ? '' : 'min-h-svh'}`}>
+      {children ?? 'Carregando…'}
     </p>
   );
 }
@@ -46,6 +47,15 @@ export function Failure({ error, retry }: { error: Error; retry: () => void }) {
         Tentar de novo
       </button>
     </div>
+  );
+}
+
+/** Os campos pedem nome e contato: o aviso vem antes deles. O prazo é o de clean_demo, no backend. */
+export function DemoNotice() {
+  return (
+    <p className="border-l-2 border-chama pl-4">
+      Site de demonstração: use dados fictícios. O que você enviar é apagado depois de um dia.
+    </p>
   );
 }
 
@@ -112,16 +122,18 @@ interface StepperProps {
   max: number;
   onChange: (value: number) => void;
 }
+/** No limite, aria-disabled em vez de disabled: o foco do teclado não se perde. */
 export function Stepper({ label, value, min = 1, max, onChange }: StepperProps) {
-  const button = 'grid size-12 place-items-center text-lg transition-colors hover:text-chama disabled:text-apagado';
+  const button =
+    'grid size-12 place-items-center text-lg transition-colors hover:text-chama aria-disabled:cursor-not-allowed aria-disabled:text-apagado';
   return (
     <div role="group" aria-label={label} className="inline-flex items-center border border-apagado">
       <button
         type="button"
         className={button}
         aria-label="Diminuir"
-        disabled={value <= min}
-        onClick={() => onChange(value - 1)}
+        aria-disabled={value <= min}
+        onClick={() => value > min && onChange(value - 1)}
       >
         −
       </button>
@@ -130,8 +142,8 @@ export function Stepper({ label, value, min = 1, max, onChange }: StepperProps) 
         type="button"
         className={button}
         aria-label="Aumentar"
-        disabled={value >= max}
-        onClick={() => onChange(value + 1)}
+        aria-disabled={value >= max}
+        onClick={() => value < max && onChange(value + 1)}
       >
         +
       </button>
@@ -152,7 +164,10 @@ export function AddButton({
   children = 'Adicionar ao carrinho',
 }: AddButtonProps) {
   const add = useCart((cart) => cart.add);
-  const [message, setMessage] = useState('');
+  // O motivo de não caber fica até a pessoa mudar o pedido; só o "Adicionado" some sozinho.
+  const choice = JSON.stringify([line.choice, line.quantity]);
+  const [notice, setNotice] = useState({ choice, text: '' });
+  const message = notice.choice === choice ? notice.text : '';
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
   return (
@@ -161,9 +176,10 @@ export function AddButton({
       disabled={disabled}
       className={`botao ${className}`}
       onClick={() => {
-        setMessage(add(line) ?? 'Adicionado');
+        const problem = add(line);
+        setNotice({ choice, text: problem ?? 'Adicionado' });
         clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => setMessage(''), 1800);
+        if (!problem) timer.current = window.setTimeout(() => setNotice({ choice, text: '' }), 1800);
       }}
     >
       <span aria-live="polite">{message || children}</span>

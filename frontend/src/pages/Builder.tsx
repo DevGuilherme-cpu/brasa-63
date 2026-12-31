@@ -63,11 +63,11 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
                 <li key={item.slug} className="border-t border-grelha">
                   <button
                     type="button"
-                    disabled={blocked}
-                    onClick={() => add(item)}
-                    className="group grid w-full grid-cols-[1fr_auto] gap-x-3 py-3 text-left lg:text-lg disabled:text-cinza"
+                    aria-disabled={blocked}
+                    onClick={() => !blocked && add(item)}
+                    className="group grid w-full grid-cols-[1fr_auto] gap-x-3 py-3 text-left lg:text-lg aria-disabled:cursor-not-allowed aria-disabled:text-cinza"
                   >
-                    <span className="font-semibold transition-colors group-enabled:group-hover:text-chama">
+                    <span className="font-semibold transition-colors group-not-aria-disabled:group-hover:text-chama">
                       <span className="sr-only">Adicionar </span>
                       {item.name}
                     </span>
@@ -161,10 +161,11 @@ export function Builder() {
   const ingredients = useIngredients();
   return (
     <Page compact title="Monte seu burger">
-      {ingredients.isError ? (
-        <Failure error={ingredients.error} retry={() => void ingredients.refetch()} />
-      ) : ingredients.data ? (
+      {ingredients.data ? (
+        // Vem antes do erro: uma falha ao atualizar não pode apagar o burger montado.
         <Workbench ingredients={ingredients.data} />
+      ) : ingredients.isError ? (
+        <Failure error={ingredients.error} retry={() => void ingredients.refetch()} />
       ) : (
         <Loading />
       )}

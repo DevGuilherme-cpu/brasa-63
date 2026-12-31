@@ -17,9 +17,9 @@ Restaurante/
     src/assets/        GLB otimizados (etapa 4)
     src/
       app/             rotas, provedores, layout
-      pages/           uma pasta por página
+      pages/           um arquivo por página
       components/      peças de interface reutilizadas
-      features/        cart, builder, checkout, reservation
+      features/        carrinho
       three/           cenas e burger, carregados sob demanda
       motion/          GSAP, Lenis, transições
       api/             cliente e tipos gerados do OpenAPI
@@ -46,7 +46,7 @@ Conferidas no npm e no PyPI em 30/12/2026.
 | TypeScript | **6.0.3** | a 7.1 existe, mas o typescript-eslint 8.79 exige `<6.1` |
 | Vite / Vitest / ESLint | 8.4.6 / 5.1.2 / 10.17 | |
 | three / R3F / drei | 0.188 / 9.8.2 / 10.7.9 | |
-| GSAP / @gsap/react / Lenis | 3.15.1 / 2.1.2 / 1.3.32 | |
+| GSAP / Lenis | 3.15.1 / 1.3.32 | |
 | Tailwind | 4.3.5 | |
 | React Router / TanStack Query / Zustand | 8.5.5 / 5.109 / 5.1.1 | rotas, dados do servidor, carrinho |
 | Playwright | 1.66.1 | |

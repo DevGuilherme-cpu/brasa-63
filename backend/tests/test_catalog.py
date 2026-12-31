@@ -18,7 +18,7 @@ def test_products_filter_and_hide_inactive(api):
     Product.objects.filter(slug="cerrado").update(is_active=False)
     burgers = api.get("/api/v1/products/?category=burgers").json()
     assert [burger["slug"] for burger in burgers] == ["brasa-63", "jalapao", "taquarucu"]
-    assert "recipe" not in burgers[0]
+    assert [layer["model_key"] for layer in burgers[1]["recipe"]].count("patty") == 2
     assert burgers[0]["price"] == "42.00"
     assert error(api.get("/api/v1/products/cerrado/")) == (404, "not_found")
 

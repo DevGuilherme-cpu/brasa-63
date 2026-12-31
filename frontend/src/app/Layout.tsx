@@ -145,7 +145,8 @@ export function Layout() {
           ))}
         </nav>
       </footer>
-      <ScrollRestoration />
+      {/* Todo endereço aberto direto tem a mesma chave: sem o caminho, um herdaria a rolagem do outro. */}
+      <ScrollRestoration getKey={({ key, pathname }) => (key === 'default' ? pathname : key)} />
     </div>
   );
 }

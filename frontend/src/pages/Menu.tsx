@@ -35,7 +35,7 @@ function PlainItem({ product }: { product: Product }) {
 export function Menu() {
   const categories = useCategories();
   const products = useProducts();
-  const failed = [categories, products].find((query) => query.isError);
+  const failed = [categories, products].find((query) => query.isError && !query.data);
   return (
     <Page title="Cardápio">
       {failed?.error ? (

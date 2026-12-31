@@ -5,6 +5,7 @@ from catalog.models import Category, Ingredient, Product, RecipeItem
 
 CATEGORIES = [("burgers", "Burgers"), ("acompanhamentos", "Acompanhamentos"), ("bebidas", "Bebidas")]
 
+INGREDIENT_STOCK = 500
 # slug, nome, descrição, papel, preço, máximo, peça 3D, espessura
 INGREDIENTS = [
     ("pao-de-baixo", "Pão de baixo", "Tostado na manteiga.", "bun_bottom", "4.00", 1, "bun_bottom", "0.28"),
@@ -114,7 +115,7 @@ class Command(BaseCommand):
                     "description": description,
                     "role": role,
                     "extra_price": price,
-                    "stock": 500,
+                    "stock": INGREDIENT_STOCK,
                     "max_per_burger": maximum,
                     "model_key": model_key,
                     "thickness": thickness,

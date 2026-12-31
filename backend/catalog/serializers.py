@@ -40,16 +40,9 @@ class RecipeItemSerializer(serializers.ModelSerializer):
 class ProductSerializer(serializers.ModelSerializer):
     category = serializers.CharField(source="category.slug")
     allergens = serializers.ListField(child=serializers.CharField())
+    recipe = RecipeItemSerializer(many=True)
 
     class Meta:
         model = Product
-        fields = ["slug", "name", "description", "category", "price", "available", "allergens"]
-        read_only_fields = fields
-
-
-class ProductDetailSerializer(ProductSerializer):
-    recipe = RecipeItemSerializer(many=True)
-
-    class Meta(ProductSerializer.Meta):
-        fields = [*ProductSerializer.Meta.fields, "recipe"]
+        fields = ["slug", "name", "description", "category", "price", "available", "allergens", "recipe"]
         read_only_fields = fields
