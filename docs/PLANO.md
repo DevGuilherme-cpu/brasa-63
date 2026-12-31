@@ -55,7 +55,7 @@ Conferidas no npm e no PyPI em 30/12/2026.
 | DRF / drf-spectacular | 3.18.3 / 0.30.0 | |
 | psycopg / gunicorn / pytest-django / ruff | 3.3.11 / 27.0.1 / 4.14 / 0.17.8 | |
 
-A versão exata do PostgreSQL e do Nginx será fixada na criação dos contêineres.
+PostgreSQL 18.7 e Nginx 1.30.9, fixados no `compose.yml` e no `Dockerfile`.
 
 ## 3. Modelo do banco
 

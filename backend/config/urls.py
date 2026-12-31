@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.urls import include, path, re_path
-from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerSplitView
 
 from catalog import views as catalog
 from core import views as core
@@ -32,7 +32,8 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include(v1)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
-    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema")),
+    # Versão em dois arquivos: sem script dentro do HTML, que a política de segurança do Nginx bloqueia.
+    path("api/docs/", SpectacularSwaggerSplitView.as_view(url_name="schema")),
     re_path("^api/", core.api_not_found),
 ]
 

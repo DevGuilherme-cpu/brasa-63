@@ -1,4 +1,5 @@
 import time
+from ipaddress import ip_address, ip_network
 
 from django.conf import settings
 from django.db import connection, transaction
@@ -9,6 +10,17 @@ CLEANUP_INTERVAL = 60  # segundos
 
 class IPThrottle(ScopedRateThrottle):
     next_cleanup = 0.0  # por processo
+
+    def get_ident(self, request):
+        """Em IPv6 uma pessoa costuma ter um /64 inteiro: conta como um endereço só."""
+        ident = super().get_ident(request)
+        try:
+            address = ip_address(ident)
+        except ValueError:
+            return ident
+        if address.version == 4:
+            return ident
+        return str(address.ipv4_mapped or ip_network((address, 64), strict=False))
 
     def allow_request(self, request, view):
         scope = getattr(view, "throttle_scope", None)

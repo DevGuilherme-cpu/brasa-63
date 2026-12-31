@@ -1,0 +1,18 @@
+# Só entra na imagem o que está liberado aqui: segredos e originais ficam de fora por padrão.
+*
+!backend
+!frontend
+!nginx
+**/.venv
+**/node_modules
+**/dist
+**/staticfiles
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env*
+**/*.log
+backend/tests
+frontend/e2e
+frontend/test-results
+frontend/playwright-report

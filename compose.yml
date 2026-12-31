@@ -1,13 +1,36 @@
 name: brasa63
 
+x-app: &app
+  image: brasa63-api
+  build: { context: ., target: api }
+  environment:
+    POSTGRES_DB: ${POSTGRES_DB:-brasa63}
+    POSTGRES_USER: ${POSTGRES_USER:-brasa63}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copie .env.example para .env}
+    POSTGRES_HOST: db
+    POSTGRES_PORT: "5432"
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?copie .env.example para .env}
+    # Aqui é sempre o modo de produção, mesmo com DJANGO_DEBUG=1 no .env de desenvolvimento.
+    DJANGO_DEBUG: "0"
+    DJANGO_HTTPS: ${DJANGO_HTTPS:-0}
+    DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    DJANGO_NUM_PROXIES: "1"
+    DEMO_AUTO_ADVANCE: ${DEMO_AUTO_ADVANCE:-1}
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
 services:
   db:
     image: postgres:18.7-trixie
     user: postgres
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-brasa63}
       POSTGRES_USER: ${POSTGRES_USER:-brasa63}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copie .env.example para .env}
+    # Só neste computador, para o desenvolvimento sem contêiner e os testes.
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5463}:5432"
     volumes:
@@ -20,6 +43,56 @@ services:
       timeout: 3s
       retries: 10
       start_period: 30s
+
+  # Roda uma vez a cada subida e termina: tabelas em dia e cardápio de exemplo, se o banco estiver vazio.
+  setup:
+    <<: *app
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py seed_demo --if-empty"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *app
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+      setup: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import os, urllib.request as u
+          host = os.environ["DJANGO_ALLOWED_HOSTS"].split(",")[0].strip().replace("*", "localhost")
+          u.urlopen(u.Request("http://127.0.0.1:8000/api/v1/health/", headers={"Host": host}), timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+      start_interval: 1s
+
+  web:
+    image: brasa63-web
+    build: { context: ., target: web }
+    restart: unless-stopped
+    environment:
+      TRUSTED_PROXY: ${TRUSTED_PROXY:-127.0.0.1}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8080"
+    depends_on:
+      api: { condition: service_healthy }
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+      start_interval: 1s
 
 volumes:
   db_data:

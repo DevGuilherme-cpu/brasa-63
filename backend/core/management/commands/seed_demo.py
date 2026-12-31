@@ -90,8 +90,14 @@ PRODUCTS = [
 class Command(BaseCommand):
     help = "Cria o cardápio de demonstração. Pode rodar de novo: só cria o que falta."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--if-empty", action="store_true", help="Não faz nada se já houver produto.")
+
     @transaction.atomic
     def handle(self, *args, **options):
+        # Nas subidas seguintes, o que a equipe apagou não pode voltar.
+        if options["if_empty"] and Product.objects.exists():
+            return
         # get_or_create, e não update: preço e estoque mudados pela equipe continuam como estão.
         categories = {}
         for position, (slug, name) in enumerate(CATEGORIES):

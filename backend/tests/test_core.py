@@ -7,10 +7,12 @@ from uuid import uuid4
 
 import pytest
 from django.core.cache import cache
+from django.core.management import call_command
 from django.db import DatabaseError, connection
 from rest_framework.test import APIClient
 from rest_framework.throttling import BaseThrottle
 
+from catalog.models import Product
 from core.models import ContactMessage
 from core.throttling import IPThrottle
 
@@ -136,6 +138,7 @@ def test_missing_secret_fails_clearly(name):
 
 def test_debug_is_off_by_default():
     env = {k: v for k, v in os.environ.items() if k != "DJANGO_DEBUG"} | {"DJANGO_DEBUG": ""}
+    env.pop("DJANGO_HTTPS", None)
     code = "from config import settings; print(settings.DEBUG, settings.SESSION_COOKIE_SECURE)"
     result = subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)  # noqa: S603
     assert result.stdout.split() == ["False", "True"]
@@ -167,3 +170,32 @@ def test_private_responses_are_not_stored(api):
     responses += [reservation, api.get(reservation_url), api.post(f"{reservation_url}cancel/")]
     responses.append(api.get(f"/api/v1/orders/{uuid4()}/"))
     assert [response.get("Cache-Control") for response in responses] == ["no-store"] * 7
+
+
+@pytest.mark.parametrize(
+    ("address", "expected"),
+    [
+        ("200.1.2.3", "200.1.2.3"),
+        ("2001:db8:1:2::a", "2001:db8:1:2::/64"),
+        ("2001:db8:1:2:ffff::b", "2001:db8:1:2::/64"),
+        ("::ffff:200.1.2.3", "200.1.2.3"),
+    ],
+)
+def test_ipv6_limits_count_the_whole_64(address, expected):
+    from rest_framework.test import APIRequestFactory
+
+    from core.throttling import IPThrottle
+
+    assert IPThrottle().get_ident(APIRequestFactory().get("/", REMOTE_ADDR=address)) == expected
+
+
+def test_seed_does_not_bring_back_what_the_team_deleted(menu):
+    Product.objects.get(slug="cerrado").delete()
+    call_command("seed_demo", "--if-empty", verbosity=0)
+    assert not Product.objects.filter(slug="cerrado").exists()
+
+
+def test_api_docs_load_nothing_from_other_sites(api):
+    page = api.get("/api/docs/").content.decode()
+    assert "https://" not in page
+    assert "/static/drf_spectacular_sidecar/" in page
