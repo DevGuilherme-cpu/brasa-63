@@ -8,6 +8,8 @@ import { BurgerStage } from '../three/BurgerStage';
 
 const MAX_FILLINGS = 10;
 const OPEN = 0.16;
+const ROUND =
+  'grid size-12 cursor-pointer place-items-center rounded-full border-2 pb-1 text-xl leading-none transition-colors aria-disabled:cursor-not-allowed aria-disabled:border-grelha aria-disabled:text-apagado';
 
 interface Piece {
   id: string;
@@ -44,6 +46,7 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
     setPieces([...pieces, { id: `p${nextId}`, ingredient }]);
     setNextId(nextId + 1);
   };
+  const remove = (index: number) => setPieces(pieces.filter((_, i) => i !== index));
   const count = (slug: string) => pieces.filter((piece) => piece.ingredient.slug === slug).length;
   const full = pieces.length >= MAX_FILLINGS;
   const ready = hasPatty && quote.settled;
@@ -55,28 +58,48 @@ function Workbench({ ingredients }: { ingredients: Ingredient[] }) {
           <h2 id="ingredientes" className="mb-2 text-xl lg:mb-3">
             Ingredientes
           </h2>
-          <ul className="grid grid-cols-2 gap-x-5 lg:grid-cols-1">
+          <ul className="grid gap-x-8 sm:grid-cols-2 lg:grid-cols-1">
             {options.map((item) => {
               const used = count(item.slug);
               const blocked = !item.available || full || used >= item.max_per_burger;
               return (
-                <li key={item.slug} className="border-t border-grelha">
-                  <button
-                    type="button"
-                    aria-disabled={blocked}
-                    onClick={() => !blocked && add(item)}
-                    className="group grid w-full grid-cols-[1fr_auto] gap-x-3 py-3 text-left lg:text-lg aria-disabled:cursor-not-allowed aria-disabled:text-cinza"
-                  >
-                    <span className="font-semibold transition-colors group-not-aria-disabled:group-hover:text-chama">
-                      <span className="sr-only">Adicionar </span>
+                <li
+                  key={item.slug}
+                  className="group relative grid grid-cols-[1fr_auto] items-center gap-x-3 border-t border-grelha py-2 lg:py-2.5"
+                >
+                  <div>
+                    <p className="font-semibold transition-colors group-has-[.mais:not([aria-disabled=true]):hover]:text-chama lg:text-lg">
                       {item.name}
-                    </span>
-                    <span className="tabular-nums">{item.available ? `+ ${money(item.extra_price)}` : 'Esgotado'}</span>
-                    <span className="text-sm text-cinza max-sm:sr-only lg:text-base">{item.description}</span>
-                    <span className="text-sm text-cinza sm:text-right lg:text-base">
-                      {used} de {item.max_per_burger}
-                    </span>
-                  </button>
+                    </p>
+                    <p className="text-sm tabular-nums text-cinza lg:text-base">
+                      {item.available ? `+ ${money(item.extra_price)}, até ${item.max_per_burger}` : 'Esgotado'}
+                    </p>
+                  </div>
+                  <div role="group" aria-label={`Quantidade de ${item.name}`} className="flex items-center">
+                    <button
+                      type="button"
+                      aria-label={`Diminuir ${item.name}`}
+                      aria-disabled={used === 0}
+                      onClick={() => remove(pieces.findLastIndex((piece) => piece.ingredient.slug === item.slug))}
+                      className={`${ROUND} z-1 border-cinza not-aria-disabled:hover:border-chama not-aria-disabled:hover:text-chama`}
+                    >
+                      −
+                    </button>
+                    <output className="relative z-1 min-w-9 text-center text-lg font-semibold tabular-nums">
+                      {used}
+                    </output>
+                    {/* O ::after estica o toque: o nome do ingrediente também adiciona. */}
+                    <button
+                      type="button"
+                      aria-label={`Adicionar ${item.name}`}
+                      aria-disabled={blocked}
+                      onClick={() => !blocked && add(item)}
+                      className={`mais ${ROUND} border-chama text-chama after:absolute after:inset-0 not-aria-disabled:hover:bg-chama not-aria-disabled:hover:text-tinta`}
+                    >
+                      +
+                    </button>
+                  </div>
+                  <p className="col-span-2 text-sm text-cinza max-sm:sr-only">{item.description}</p>
                 </li>
               );
             })}

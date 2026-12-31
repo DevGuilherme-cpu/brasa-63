@@ -215,3 +215,28 @@ test('abrir outro endereço na mesma aba começa do topo', async ({ page }) => {
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
+
+test('os botões de + e − montam o burger e respeitam os limites', async ({ page }) => {
+  await page.goto('/monte');
+  const row = page.getByRole('group', { name: 'Quantidade de Alface' });
+  const add = row.getByRole('button', { name: 'Adicionar Alface' });
+  const less = row.getByRole('button', { name: 'Diminuir Alface' });
+  await expect(less).toBeDisabled();
+  for (const button of [add, less]) {
+    const box = (await button.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(48);
+  }
+  // O nome também adiciona. force: a área de toque do "+" cobre o texto de propósito.
+  await page.getByText('Alface', { exact: true }).first().click({ force: true });
+  await expect(row.getByRole('status')).toHaveText('1');
+  await add.click();
+  await expect(row.getByRole('status')).toHaveText('2');
+  await expect(add).toBeDisabled();
+  await less.click();
+  await expect(row.getByRole('status')).toHaveText('1');
+  await expect(page.getByRole('button', { name: 'Tirar Alface' })).toHaveCount(1);
+  await less.click();
+  await expect(less).toBeDisabled();
+  await expect(less).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Tirar Alface' })).toHaveCount(0);
+});

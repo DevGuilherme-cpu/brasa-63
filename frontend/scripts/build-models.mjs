@@ -31,7 +31,7 @@ const KEYS = ['bun_bottom', 'patty', 'cheese', 'bacon', 'lettuce', 'tomato', 'on
 // Sem a camada de verniz do protótipo (cara na GPU), a rugosidade menor devolve o brilho.
 const ROUGHNESS = {
   bun_bottom: 0.5,
-  patty: 0.48,
+  patty: 0.66,
   cheese: 0.3,
   bacon: 0.34,
   lettuce: 0.45,
@@ -50,6 +50,8 @@ const MESHY = {
     max: [1.12, 0.37, 1.12],
     // Veio rosada, com cara de crua: vai do quase preto ao marrom assado.
     tint: (r, g, b) => mix([24, 11, 7], [122, 66, 40], clamp((0.3 * r + 0.59 * g + 0.11 * b) / 204)),
+    // A brasa ilumina por baixo e deixava a borda vermelha: quanto mais a face olha para baixo, mais selada.
+    seared: [0.07, 0.36, 0.48],
   },
   bacon: {
     file: 'bacon-meshy.glb',
@@ -167,7 +169,20 @@ function cutBelow(mesh, fraction) {
   indices.setArray(new Uint32Array(kept));
 }
 
-for (const [key, { file, min, max, upright, cut, tint }] of Object.entries(MESHY)) {
+/** Escurece, por vértice, as faces viradas para baixo: a cor multiplica a textura. */
+function sear(piece, mesh, color) {
+  const primitive = mesh.listPrimitives()[0];
+  const normal = primitive.getAttribute('NORMAL');
+  const colors = new Float32Array(normal.getCount() * 3);
+  for (let i = 0; i < normal.getCount(); i++) {
+    const down = clamp((0.7 - normal.getElement(i, [])[1]) / 0.75);
+    colors.set(mix([1, 1, 1], color, down), i * 3);
+  }
+  const accessor = piece.createAccessor().setType('VEC3').setArray(colors).setBuffer(normal.getBuffer());
+  primitive.setAttribute('COLOR_0', accessor);
+}
+
+for (const [key, { file, min, max, upright, cut, tint, seared }] of Object.entries(MESHY)) {
   const piece = await io.read(fileURLToPath(new URL(`../../modelos-originais/${file}`, import.meta.url)));
   await piece.transform(flatten());
   const node = piece
@@ -190,6 +205,7 @@ for (const [key, { file, min, max, upright, cut, tint }] of Object.entries(MESHY
   await image(material.getBaseColorTexture(), 1024, tint);
   if (material.getNormalTexture()) await image(material.getNormalTexture(), 512);
   await piece.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.55, error: 0.0015 }), prune());
+  if (seared) sear(piece, mesh, seared);
   mergeDocuments(doc, piece);
 }
 const [first, ...others] = doc.getRoot().listScenes();

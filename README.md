@@ -77,7 +77,7 @@ O Lighthouse simula o celular. Nas páginas com 3D, a nota variou de 77 a 94 ent
 
 - 239 testes de backend, com preço, estoque, lotação e pedidos simultâneos.
 - 9 testes de unidade no frontend.
-- 37 testes de ponta a ponta no navegador, em computador e celular, incluindo falta de internet e 3D.
+- 39 testes de ponta a ponta no navegador, em computador e celular, incluindo falta de internet e 3D.
 
 ## Desenvolvimento
 
