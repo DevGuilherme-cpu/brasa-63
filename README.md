@@ -103,6 +103,11 @@ Os comandos são do Windows; no Linux e no macOS, troque `.venv\Scripts\` por `.
 | Backend | `python -m pytest`, em `backend/` |
 | Frontend | `npm run lint`, `npm test` e `npm run e2e`, em `frontend/` |
 
+## Uso de IA
+
+- **Código:** foi escrito com o Claude Code, da Anthropic, incluindo testes e documentação. Eu defini o que o site deveria ter, escolhi a direção visual e aprovei cada etapa antes da seguinte.
+- **Modelos 3D:** carne, bacon, alface e tomate foram gerados na Meshy e depois otimizados para a web. Os pães, o queijo e a cebola foram modelados em código.
+
 ## Avisos
 
-Restaurante, pedidos, pagamentos e reservas são fictícios. Carne, bacon, alface e tomate foram gerados na Meshy; as outras peças foram modeladas em código. O projeto foi desenvolvido com o Claude Code.
+Restaurante, pedidos, pagamentos e reservas são fictícios.

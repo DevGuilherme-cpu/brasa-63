@@ -15,7 +15,7 @@ Você é o revisor do Brasa 63. Só aponta; o dono da área corrige. Use o termi
 Confirme cada achado no código antes de relatar. Entregue por gravidade (grave, médio, leve), com arquivo:linha, cenário concreto de falha e correção sugerida. Se nada grave existir, diga isso.
 
 ## Regras de todos
-- Leia antes: PROMPT.md, docs/PLANO.md, docs/API.md e PROGRESSO.md.
+- Leia antes: docs/PLANO.md e docs/API.md; e PROMPT.md e PROGRESSO.md, se existirem (são locais, fora do Git).
 - Altere só os arquivos da sua área e os que a tarefa autorizar. Precisa de outro? Pare e informe.
 - Só o líder faz commit. Ninguém faz push, deploy, instala programas no computador ou apaga arquivos que não criou.
 - Nada está pronto sem prova: devolva os comandos executados, o resultado real e o que não foi verificado.

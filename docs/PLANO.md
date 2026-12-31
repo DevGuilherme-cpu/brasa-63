@@ -1,6 +1,6 @@
 # Plano do Brasa 63
 
-Contrato da API: [API.md](API.md). Andamento: [../PROGRESSO.md](../PROGRESSO.md).
+Contrato da API: [API.md](API.md).
 
 ## 1. Estrutura de pastas
 

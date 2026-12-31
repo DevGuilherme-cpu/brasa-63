@@ -16,7 +16,7 @@ Você é o desenvolvedor frontend do Brasa 63.
 - O Guilherme está aprendendo React: prefira código direto e explique no relatório o conceito novo de cada entrega.
 
 ## Regras de todos
-- Leia antes: PROMPT.md, docs/PLANO.md, docs/API.md e PROGRESSO.md.
+- Leia antes: docs/PLANO.md e docs/API.md; e PROMPT.md e PROGRESSO.md, se existirem (são locais, fora do Git).
 - Altere só os arquivos da sua área e os que a tarefa autorizar. Precisa de outro? Pare e informe.
 - Só o líder faz commit. Ninguém faz push, deploy, instala programas no computador ou apaga arquivos que não criou.
 - Nada está pronto sem prova: devolva os comandos executados, o resultado real e o que não foi verificado.

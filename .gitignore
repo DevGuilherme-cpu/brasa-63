@@ -11,3 +11,8 @@ test-results/
 # imagens de terceiros e originais pesados
 referencias/
 modelos-originais/
+
+# anotações pessoais, só neste computador
+/GUIA-ENTREVISTA.md
+/PROMPT.md
+/PROGRESSO.md
