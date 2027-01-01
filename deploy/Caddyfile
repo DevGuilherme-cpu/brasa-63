@@ -1,0 +1,11 @@
+{
+	# As mensagens de erro trazem a URL, e o UUID nela é a única credencial do pedido: ficam fora do log.
+	log default {
+		exclude http.log.error http.handlers.reverse_proxy
+	}
+}
+
+# O certificado HTTPS é criado e renovado sozinho; quem chega por HTTP é levado ao HTTPS.
+{$SITE_ADDRESS} {
+	reverse_proxy web:8080
+}

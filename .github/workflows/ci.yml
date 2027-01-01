@@ -70,8 +70,13 @@ jobs:
       - run: npm run build
 
   # O site como ele vai ao ar: sobe tudo do zero e passa pelos fluxos no navegador, através do Nginx.
+  # Também em ARM, o processador do servidor público (docs/DEPLOY.md).
   stack:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -99,6 +104,6 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright
+          name: playwright-${{ matrix.os }}
           path: frontend/test-results
           retention-days: 7

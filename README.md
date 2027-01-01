@@ -61,7 +61,7 @@ Só o Nginx recebe conexões de fora. A API não tem porta publicada, e a do ban
 - **Limite de requisições em duas camadas.** O Nginx segura rajadas, e o Django conta por IP no PostgreSQL, sem precisar de Redis.
 - **Dados de visitantes duram pouco.** No site público, uma rotina apaga o que tem mais de um dia e repõe o estoque.
 
-Mais detalhes em [docs/PLANO.md](docs/PLANO.md) e [docs/API.md](docs/API.md).
+Mais detalhes em [docs/PLANO.md](docs/PLANO.md), [docs/API.md](docs/API.md) e, para publicar, [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Qualidade
 
