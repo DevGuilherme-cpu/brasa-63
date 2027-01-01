@@ -4,14 +4,14 @@ export type ModelKey = (typeof MODEL_KEYS)[number];
 
 /** Quanto cada peça ergue a seguinte. As folhas afundam na de baixo, por isso não é a espessura. */
 const RISE: Record<ModelKey, number> = {
-  bun_bottom: 0.27,
-  patty: 0.34,
-  cheese: 0.03,
-  bacon: 0.13,
-  lettuce: 0.07,
-  tomato: 0.14,
-  onion: 0.07,
-  bun_top: 0.72,
+  bun_bottom: 0.26,
+  patty: 0.345,
+  cheese: 0.035,
+  bacon: 0.155,
+  lettuce: 0.055,
+  tomato: 0.12,
+  onion: 0.085,
+  bun_top: 0.7,
 };
 /** Espaço entre as camadas com o burger aberto. */
 export const GAP = 0.52;
@@ -36,6 +36,34 @@ export function stack(keys: readonly ModelKey[]) {
 /** Altura da camada i em relação ao centro do burger. open: 0 fechado, 1 aberto. */
 export const layerY = (s: ReturnType<typeof stack>, i: number, open: number) =>
   (s.bases[i] ?? 0) - s.height / 2 + (i - (s.bases.length - 1) / 2) * GAP * open;
+
+/** Quanto cada peça pode sair do lugar: deslize, inclinação e giro. Ninguém monta um burger com régua. */
+const LOOSE: Record<ModelKey, readonly [number, number, number]> = {
+  bun_bottom: [0, 0, 1],
+  patty: [0.05, 0.02, 1],
+  cheese: [0.05, 0.015, 0.7],
+  bacon: [0.07, 0.02, 0.35],
+  lettuce: [0.06, 0.025, 1],
+  tomato: [0.09, 0.02, 1],
+  onion: [0.12, 0.02, 1],
+  bun_top: [0.06, 0.035, 1],
+};
+interface Loose {
+  x: number;
+  z: number;
+  tiltX: number;
+  tiltZ: number;
+  turn: number;
+}
+/** Desalinho da peça, sempre o mesmo para o mesmo id: ela não pula quando a pilha muda. */
+export function settle({ id, key }: Layer, below?: Layer): Loose {
+  // Queijo derretido gruda: acompanha a carne em que foi moldado.
+  if (key === 'cheese' && below?.key === 'patty') return settle(below);
+  let seed = [...(id + key)].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 9973, 7);
+  const next = () => ((seed = (seed * 137 + 29) % 9973) / 9973) * 2 - 1;
+  const [slide, tilt, turn] = LOOSE[key];
+  return { x: next() * slide, z: next() * slide, tiltX: next() * tilt, tiltZ: next() * tilt, turn: next() * turn };
+}
 
 /** Altura total ocupada, para enquadrar qualquer receita. */
 export const frameFor = (s: ReturnType<typeof stack>, open: number) =>

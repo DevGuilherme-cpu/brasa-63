@@ -9,7 +9,7 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react';
-import { GAP, SPRITE, stack, type Layer } from './burger';
+import { GAP, settle, SPRITE, stack, type Layer } from './burger';
 import type { CanvasProps } from './BurgerCanvas';
 import { loadCanvas } from './load';
 import './stage.css';
@@ -62,10 +62,10 @@ export function BurgerSprites({ layers, grounded = false, className = '' }: Spri
   const { bases, height } = stack(layers.map((layer) => layer.key));
   return (
     <div className={`camadas ${grounded ? 'camadas-no-chao' : ''} ${className}`} aria-hidden="true">
-      {layers.map(({ id, key }, i) => (
+      {layers.map((layer, i) => (
         <img
-          key={id}
-          src={SPRITES[`../assets/layers/${key}.webp`]}
+          key={layer.id}
+          src={SPRITES[`../assets/layers/${layer.key}.webp`]}
           alt=""
           width={800}
           height={400}
@@ -74,6 +74,8 @@ export function BurgerSprites({ layers, grounded = false, className = '' }: Spri
             {
               '--y': (bases[i] ?? 0) - (grounded ? 0 : height / 2) + SPRITE.height / 2 - SPRITE.base,
               '--vao': (grounded ? i : i - (layers.length - 1) / 2) * GAP,
+              '--x': settle(layer, layers[i - 1]).x,
+              '--torto': `${settle(layer, layers[i - 1]).tiltZ}rad`,
             } as CSSProperties
           }
         />

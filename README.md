@@ -106,7 +106,7 @@ Os comandos são do Windows; no Linux e no macOS, troque `.venv\Scripts\` por `.
 ## Uso de IA
 
 - **Código:** foi escrito com o Claude Code, da Anthropic, incluindo testes e documentação. Eu defini o que o site deveria ter, escolhi a direção visual e aprovei cada etapa antes da seguinte.
-- **Modelos 3D:** carne, bacon, alface e tomate foram gerados na Meshy e depois otimizados para a web. Os pães, o queijo e a cebola foram modelados em código.
+- **Modelos 3D:** bacon e alface foram gerados na Meshy e depois otimizados para a web. Os pães, a carne, o queijo, o tomate e a cebola foram modelados em código.
 
 ## Avisos
 

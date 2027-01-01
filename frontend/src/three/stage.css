@@ -50,7 +50,10 @@
   height: auto;
   user-select: none;
   transform: translate(-50%, -50%)
-    translateY(calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u) * cos(var(--eleva))));
+    translateY(calc((var(--y) + var(--vao) * var(--open)) * -1 * var(--u) * cos(var(--eleva))))
+    translateX(calc(var(--x) * var(--u))) rotate(calc(var(--torto) * -1));
+  /* Sombra de contato: cai na camada de baixo e some no fundo preto. */
+  filter: drop-shadow(0 calc(0.035 * var(--u)) calc(0.03 * var(--u)) rgb(0 0 0 / 0.55));
 }
 .camadas-no-chao img {
   top: calc(100% - 0.12 * var(--u));

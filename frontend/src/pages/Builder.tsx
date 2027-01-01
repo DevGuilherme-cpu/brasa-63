@@ -7,7 +7,7 @@ import { frameFor, isModelKey, stack, type Layer } from '../three/burger';
 import { BurgerStage } from '../three/BurgerStage';
 
 const MAX_FILLINGS = 10;
-const OPEN = 0.16;
+const OPEN = 0.03;
 const ROUND =
   'grid size-12 cursor-pointer place-items-center rounded-full border-2 pb-1 text-xl leading-none transition-colors aria-disabled:cursor-not-allowed aria-disabled:border-grelha aria-disabled:text-apagado';
 

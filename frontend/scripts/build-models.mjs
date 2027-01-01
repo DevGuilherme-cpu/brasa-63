@@ -1,7 +1,6 @@
-// Gera src/assets/burger.glb: pães, queijo e cebola feitos em código; carne, bacon, alface e tomate da Meshy.
+// Gera src/assets/burger.glb: pães, carne, queijo, tomate e cebola feitos em código; bacon e alface da Meshy.
 // Os originais da Meshy ficam em ../modelos-originais, fora do Git. O site só depende do arquivo e dos nomes das peças.
 import { writeFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { Document, getBounds, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -17,42 +16,26 @@ import {
 } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
+import { Ray, Vector3 } from 'three';
+import { stack } from '../src/three/burger.ts';
+import * as pieces from './pieces.mjs';
 
-// A fonte das peças fica fora de frontend/: o three dela é resolvido a partir daqui.
-registerHooks({
-  resolve: (name, context, next) =>
-    next(name, name.startsWith('three') ? { ...context, parentURL: import.meta.url } : context),
-});
-const THREE = await import('three');
-const { mergeGeometries } = await import('three/addons/utils/BufferGeometryUtils.js');
-const { CAMADAS } = await import('../../design/direcoes/src/burger.js');
-
-const KEYS = ['bun_bottom', 'patty', 'cheese', 'bacon', 'lettuce', 'tomato', 'onion', 'bun_top'];
-// Sem a camada de verniz do protótipo (cara na GPU), a rugosidade menor devolve o brilho.
 const ROUGHNESS = {
-  bun_bottom: 0.5,
-  patty: 0.66,
-  cheese: 0.3,
-  bacon: 0.34,
-  lettuce: 0.45,
-  tomato: 0.2,
-  onion: 0.24,
-  bun_top: 0.36,
+  bun_bottom: 0.82,
+  bun_top: 0.68,
+  seeds: 0.62,
+  patty: 0.52,
+  cheese: 0.42,
+  bacon: 0.4,
+  lettuce: 0.55,
+  tomato: 0.36,
+  onion: 0.3,
 };
 
 const mix = (a, b, k) => a.map((v, c) => v + (b[c] - v) * k);
 const clamp = (v) => Math.min(1, Math.max(0, v));
 /** Peças da Meshy: caixa final (mesmas medidas da peça que substituem) e correção de cor, quando a textura veio irreal. */
 const MESHY = {
-  patty: {
-    file: 'carne-meshy.glb',
-    min: [-1.12, -0.01, -1.12],
-    max: [1.12, 0.37, 1.12],
-    // Veio rosada, com cara de crua: vai do quase preto ao marrom assado.
-    tint: (r, g, b) => mix([24, 11, 7], [122, 66, 40], clamp((0.3 * r + 0.59 * g + 0.11 * b) / 204)),
-    // A brasa ilumina por baixo e deixava a borda vermelha: quanto mais a face olha para baixo, mais selada.
-    seared: [0.07, 0.36, 0.48],
-  },
   bacon: {
     file: 'bacon-meshy.glb',
     min: [-1.23, -0.08, -0.78],
@@ -70,73 +53,94 @@ const MESHY = {
     file: 'alface-meshy.glb',
     min: [-1.24, -0.15, -1.2],
     max: [1.24, 0.13, 1.2],
-    // A luz do site é quente e amarelava a folha.
-    tint: (r, g, b) => [r * 0.62, g * 0.86, b * 0.8],
-  },
-  tomato: {
-    file: 'tomate-meshy.glb',
-    min: [-1.02, 0.02, -0.97],
-    max: [1.02, 0.12, 0.97],
-    // A casca veio laranja: só os tons saturados vão para o vermelho; miolo e sementes, claros, ficam.
-    tint: (r, g, b) => mix([r, g, b], [r * 0.86, g * 0.22, b * 0.35], clamp((r - b) / 140 - 0.2)),
+    // Veio verde-limão: escurece e puxa para o verde de folha, mantendo claros os talos.
+    tint: (r, g, b) => {
+      const light = clamp((0.3 * r + 0.59 * g + 0.11 * b) / 225);
+      return mix(mix([38, 66, 16], [112, 146, 48], light), [206, 214, 150], clamp((light - 0.72) / 0.28) * 0.8);
+    },
   },
 };
-
-function prepared(source, matrix, material) {
-  const geometry = source.clone().applyMatrix4(matrix);
-  geometry.deleteAttribute('uv');
-  if (!geometry.attributes.color) {
-    const { r, g, b } = material.color;
-    const colors = new Float32Array(geometry.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) colors.set([r, g, b], i);
-    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-  }
-  return geometry;
-}
 
 const doc = new Document();
 const buffer = doc.createBuffer();
 const scene = doc.createScene();
-
-KEYS.forEach((key, i) => {
-  if (MESHY[key]) return;
-  const root = new THREE.Group().add(CAMADAS[i][1]());
-  root.updateMatrixWorld(true);
-  const parts = [];
-  root.traverse((node) => {
-    if (!node.isMesh) return;
-    for (let n = 0; n < (node.isInstancedMesh ? node.count : 1); n++) {
-      const matrix = new THREE.Matrix4();
-      if (node.isInstancedMesh) node.getMatrixAt(n, matrix);
-      parts.push(prepared(node.geometry, matrix.premultiply(node.matrixWorld), node.material));
-    }
-  });
-  const merged = mergeGeometries(parts);
-  const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
-  const primitive = doc
-    .createPrimitive()
-    .setIndices(accessor('SCALAR', new Uint32Array(merged.index.array)))
-    .setAttribute('POSITION', accessor('VEC3', merged.attributes.position.array))
-    .setAttribute('NORMAL', accessor('VEC3', merged.attributes.normal.array))
-    .setAttribute('COLOR_0', accessor('VEC3', merged.attributes.color.array))
-    .setMaterial(
-      doc
-        .createMaterial(key)
-        .setRoughnessFactor(ROUGHNESS[key])
-        .setMetallicFactor(0)
-        .setDoubleSided(key === 'lettuce'),
+const texture = async (data, width, height, quality, scale = 1) =>
+  doc
+    .createTexture()
+    .setMimeType('image/webp')
+    .setImage(
+      await sharp(data, { raw: { width, height, channels: 3 } })
+        .resize(Math.round(width * scale))
+        .webp({ quality })
+        .toBuffer(),
     );
-  scene.addChild(doc.createNode(key).setMesh(doc.createMesh(key).addPrimitive(primitive)));
-});
+
+function primitive(geometry, material) {
+  const accessor = (type, array) => doc.createAccessor().setType(type).setArray(array).setBuffer(buffer);
+  const result = doc.createPrimitive().setMaterial(material.setMetallicFactor(0));
+  result.setIndices(accessor('SCALAR', new Uint32Array(geometry.index.array)));
+  for (const [name, semantic, type] of [
+    ['position', 'POSITION', 'VEC3'],
+    ['normal', 'NORMAL', 'VEC3'],
+    ['color', 'COLOR_0', 'VEC3'],
+    ['uv', 'TEXCOORD_0', 'VEC2'],
+  ])
+    if (geometry.attributes[name]) result.setAttribute(semantic, accessor(type, geometry.attributes[name].array));
+  return result;
+}
+const matte = (name) => doc.createMaterial(name).setRoughnessFactor(ROUGHNESS[name]);
+
+async function baked(name, { geometry, color, normals, width, height, seeds }) {
+  const material = matte(name)
+    .setBaseColorTexture(await texture(color, width, height, 80))
+    .setNormalTexture(await texture(normals, width, height, 62, 2 / 3));
+  const mesh = doc.createMesh(name).addPrimitive(primitive(geometry, material));
+  if (seeds) mesh.addPrimitive(primitive(seeds, matte('seeds')));
+  scene.addChild(doc.createNode(name).setMesh(mesh));
+}
+await baked('bun_bottom', pieces.bunBottom());
+const meat = pieces.patty();
+await baked('patty', meat);
+await baked('bun_top', pieces.bunTop());
+// Três fatias diferentes, uma apoiada na outra.
+const slices = doc.createNode('tomato');
+for (const [n, [x, y, z, lean]] of [
+  [-0.42, 0, -0.27, 0],
+  [0.44, 0.015, -0.22, 0.03],
+  [0.02, 0.05, 0.43, -0.07],
+].entries()) {
+  const { geometry, color, normals, width, height } = pieces.tomatoSlice(n);
+  geometry.rotateX(lean).translate(x, y, z);
+  const material = doc
+    .createMaterial('tomato')
+    .setRoughnessFactor(ROUGHNESS.tomato)
+    .setBaseColorTexture(await texture(color, width, height, 80))
+    .setNormalTexture(await texture(normals, width, height, 62, 2 / 3));
+  slices.addChild(doc.createNode().setMesh(doc.createMesh().addPrimitive(primitive(geometry, material))));
+}
+scene.addChild(slices);
+for (const [name, geometry, material] of [
+  // Um fio de luz própria: imita a luz que atravessa a fatia.
+  [
+    'cheese',
+    pieces.cheese(meat, stack(['patty', 'cheese']).bases[1]),
+    matte('cheese').setEmissiveFactor([0.035, 0.016, 0.002]),
+  ],
+])
+  scene.addChild(doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(primitive(geometry, material))));
 
 const triangles = () =>
   doc
     .getRoot()
     .listMeshes()
-    .reduce((sum, mesh) => sum + mesh.listPrimitives()[0].getIndices().getCount() / 3, 0);
+    .flatMap((mesh) => mesh.listPrimitives())
+    .reduce((sum, item) => sum + item.getIndices().getCount() / 3, 0);
 const before = triangles();
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.3, error: 0.002 }));
+// Depois da simplificação, que deixava os anéis facetados.
+const rings = matte('onion').setAlphaMode('BLEND').setAlpha(0.92).setEmissiveFactor([0.09, 0.088, 0.08]);
+scene.addChild(doc.createNode('onion').setMesh(doc.createMesh('onion').addPrimitive(primitive(pieces.onion(), rings))));
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
   'meshopt.encoder': MeshoptEncoder,
   'meshopt.decoder': MeshoptDecoder,
@@ -169,20 +173,105 @@ function cutBelow(mesh, fraction) {
   indices.setArray(new Uint32Array(kept));
 }
 
-/** Escurece, por vértice, as faces viradas para baixo: a cor multiplica a textura. */
-function sear(piece, mesh, color) {
-  const primitive = mesh.listPrimitives()[0];
-  const normal = primitive.getAttribute('NORMAL');
-  const colors = new Float32Array(normal.getCount() * 3);
-  for (let i = 0; i < normal.getCount(); i++) {
-    const down = clamp((0.7 - normal.getElement(i, [])[1]) / 0.75);
-    colors.set(mix([1, 1, 1], color, down), i * 3);
+/** Folha: mais fina, com o fundo erguido para não furar o que está embaixo, e verde que varia de um lado a outro. */
+function leaf(piece, mesh) {
+  const item = mesh.listPrimitives()[0];
+  const [position, normal] = [item.getAttribute('POSITION'), item.getAttribute('NORMAL')];
+  const points = Float32Array.from(position.getArray());
+  const corners = item.getIndices().getArray();
+  // A emenda da textura repete vértices: com a mesma normal, ela não abre.
+  const shared = new Map();
+  const keys = [];
+  for (let i = 0; i < position.getCount(); i++) {
+    const key = [0, 1, 2].map((c) => Math.round(points[i * 3 + c] * 1e4)).join();
+    keys.push(key);
+    const sum = shared.get(key) ?? shared.set(key, [0, 0, 0]).get(key);
+    normal.getElement(i, []).forEach((v, c) => (sum[c] += v));
   }
-  const accessor = piece.createAccessor().setType('VEC3').setArray(colors).setBuffer(normal.getBuffer());
-  primitive.setAttribute('COLOR_0', accessor);
+  for (const sum of shared.values()) sum.splice(0, 3, ...sum.map((v) => v / (Math.hypot(...sum) || 1)));
+  // Triângulos por quadrado do chão, para achar rápido o outro lado da folha.
+  const cell = 0.08;
+  const grid = new Map();
+  for (let t = 0; t < corners.length; t += 3) {
+    const at = (c) => [0, 1, 2].map((k) => Math.floor(points[corners[t + k] * 3 + c] / cell));
+    const [xs, zs] = [at(0), at(2)];
+    for (let x = Math.min(...xs); x <= Math.max(...xs); x++)
+      for (let z = Math.min(...zs); z <= Math.max(...zs); z++) {
+        const name = `${x},${z}`;
+        (grid.get(name) ?? grid.set(name, []).get(name)).push(t);
+      }
+  }
+  const [origin, way, hit] = [new Vector3(), new Vector3(), new Vector3()];
+  const triangle = [new Vector3(), new Vector3(), new Vector3()];
+  const ray = new Ray(origin, way);
+  const thinned = new Map();
+  for (const [i, key] of keys.entries()) {
+    if (thinned.has(key)) continue;
+    origin.fromArray(points, i * 3);
+    way.fromArray(shared.get(key)).negate();
+    const start = origin.clone();
+    origin.addScaledVector(way, 0.002);
+    let thickness = 0.12;
+    const [cx, cz] = [Math.floor(start.x / cell), Math.floor(start.z / cell)];
+    const seen = new Set();
+    for (let x = cx - 1; x <= cx + 1; x++)
+      for (let z = cz - 1; z <= cz + 1; z++)
+        for (const t of grid.get(`${x},${z}`) ?? []) {
+          if (seen.has(t)) continue;
+          seen.add(t);
+          triangle.forEach((v, k) => v.fromArray(points, corners[t + k] * 3));
+          if (ray.intersectTriangle(...triangle, false, hit)) thickness = Math.min(thickness, hit.distanceTo(start));
+        }
+    // Sem outro lado por perto não há o que afinar.
+    thinned.set(key, { start, way: way.clone(), depth: thickness < 0.12 ? thickness * 0.34 : 0 });
+  }
+  // Suaviza entre vizinhos: um salto de espessura viraria um dente na beira.
+  const near = new Map([...thinned.keys()].map((key) => [key, new Set()]));
+  for (let t = 0; t < corners.length; t += 3)
+    for (let k = 0; k < 3; k++) near.get(keys[corners[t + k]]).add(keys[corners[t + ((k + 1) % 3)]]);
+  for (let pass = 0; pass < 4; pass++) {
+    const next = [...thinned].map(([key, { depth }]) => {
+      const around = [...near.get(key)].map((other) => thinned.get(other).depth);
+      return [key, Math.min(depth, (depth + around.reduce((a, b) => a + b, 0)) / (around.length + 1))];
+    });
+    for (const [key, depth] of next) thinned.get(key).depth = depth;
+  }
+  for (const [key, { start, way: inward, depth }] of thinned) thinned.set(key, start.addScaledVector(inward, depth));
+  // Fundo da folha por distância ao centro: o miolo sobe até apoiar, a beira continua caindo.
+  const BINS = 14;
+  const floor = Array(BINS + 1).fill(0);
+  for (const p of thinned.values()) {
+    const bin = Math.min(BINS, Math.round((Math.hypot(p.x, p.z) / 1.05) * BINS));
+    floor[bin] = Math.min(floor[bin], p.y);
+  }
+  const colors = new Float32Array(position.getCount() * 3);
+  keys.forEach((key, i) => {
+    const p = thinned.get(key);
+    const r = Math.hypot(p.x, p.z);
+    const at = Math.min(BINS - 1e-6, (r / 1.05) * BINS);
+    const low = floor[Math.floor(at)] + (floor[Math.floor(at) + 1] - floor[Math.floor(at)]) * (at % 1);
+    points.set([p.x, p.y - low * (1 - clamp((r - 0.85) / 0.25)), p.z], i * 3);
+    // Manchas largas: do verde fechado ao amarelado, com a beira mais escura num trecho e queimada em outro.
+    const patch = pieces.fractal(p, 1.5, 120);
+    const border = clamp((r - 0.8) / 0.4);
+    const tone = mix([0.72, 0.8, 0.62], [1, 0.98, 0.72], clamp(0.5 + patch * 0.95));
+    colors.set(mix(tone, [0.5, 0.62, 0.4], border * clamp(0.35 - patch)), i * 3);
+  });
+  position.setArray(points);
+  const accessor = piece.createAccessor().setType('VEC3').setArray(colors).setBuffer(position.getBuffer());
+  item.setAttribute('COLOR_0', accessor);
 }
 
-for (const [key, { file, min, max, upright, cut, tint, seared }] of Object.entries(MESHY)) {
+/** As pontas do bacon caem com o próprio peso, para fora da carne. */
+function droop(mesh) {
+  const position = mesh.listPrimitives()[0].getAttribute('POSITION');
+  for (let i = 0; i < position.getCount(); i++) {
+    const [x, y, z] = position.getElement(i, []);
+    position.setElement(i, [x, y - Math.max(0, Math.abs(x) - 0.8) ** 1.5 * 0.42, z]);
+  }
+}
+
+for (const [key, { file, min, max, upright, cut, tint }] of Object.entries(MESHY)) {
   const piece = await io.read(fileURLToPath(new URL(`../../modelos-originais/${file}`, import.meta.url)));
   await piece.transform(flatten());
   const node = piece
@@ -205,7 +294,8 @@ for (const [key, { file, min, max, upright, cut, tint, seared }] of Object.entri
   await image(material.getBaseColorTexture(), 1024, tint);
   if (material.getNormalTexture()) await image(material.getNormalTexture(), 512);
   await piece.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: 0.55, error: 0.0015 }), prune());
-  if (seared) sear(piece, mesh, seared);
+  if (key === 'lettuce') leaf(piece, mesh);
+  if (key === 'bacon') droop(mesh);
   mergeDocuments(doc, piece);
 }
 const [first, ...others] = doc.getRoot().listScenes();

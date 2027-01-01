@@ -14,6 +14,8 @@ import ENVIRONMENT from '../assets/environment.bin?url';
 /** Lado do cubo de reflexos em cada nível, do mais nítido ao mais difuso. */
 export const ENVIRONMENT_SIZES = [64, 32, 16, 8];
 
+export const EXPOSURE = 1;
+
 class BufferLoader extends FileLoader {
   override responseType = 'arraybuffer' as const;
 }
@@ -40,7 +42,7 @@ function environmentFrom(data: ArrayBuffer) {
   return cube;
 }
 
-/** Luz lateral da direção C e brasa vinda de baixo, da direção A. */
+/** Luz de foto de comida: uma janela neutra e suave de lado, e a brasa só no contorno de trás. */
 export function Lights() {
   const scene = useThree((state) => state.scene);
   // Reflexos já calculados (scripts/bake-environment.mjs): fazer isso ao abrir a página travava o celular.
@@ -49,14 +51,26 @@ export function Lights() {
   useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/immutability -- a cena do three é mutável por natureza
     scene.environment = texture;
-    scene.environmentIntensity = 0.26;
+    scene.environmentIntensity = 0.34;
     return () => texture.dispose();
   }, [scene, texture]);
   return (
     <>
-      <directionalLight color="#ffe9cf" intensity={4.4} position={[4, 2.8, 2.4]} />
-      <directionalLight color="#ff5f1f" intensity={3.6} position={[-4, 0.5, -1.4]} />
-      <directionalLight color="#ff5a1a" intensity={5} position={[0.2, -3.4, 2]} />
+      {/* Só ela faz sombra: é a sombra que assenta uma camada na outra. */}
+      <directionalLight
+        castShadow
+        color="#fff4e6"
+        intensity={3.1}
+        position={[5, 6, 3.4]}
+        shadow-mapSize={[512, 512]}
+        shadow-radius={3}
+        shadow-intensity={0.65}
+        shadow-normalBias={0.02}
+        shadow-bias={-0.0004}
+      >
+        <orthographicCamera attach="shadow-camera" args={[-2, 2, 3.4, -3.4, 0.5, 18]} />
+      </directionalLight>
+      <directionalLight color="#ff8a4d" intensity={1} position={[-4, 0.4, -4]} />
     </>
   );
 }

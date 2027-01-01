@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AdditiveBlending,
+  NeutralToneMapping,
   MathUtils,
   type Group,
   type Mesh,
@@ -10,10 +11,11 @@ import {
   type ShaderMaterial,
   type Texture,
 } from 'three';
-import { FOV, layerY, stack, type Layer } from './burger';
+import { FOV, layerY, settle, stack, type Layer } from './burger';
 import MODEL from '../assets/burger.glb?url';
-import { Lights } from './lights';
+import { EXPOSURE, Lights } from './lights';
 import { advance } from './load';
+import { translucent } from './translucent';
 
 export interface CanvasProps {
   layers: Layer[];
@@ -33,7 +35,16 @@ function Burger({ layers, turn, drop, paused, onReady }: Omit<CanvasProps, 'embe
   const { gl, camera } = useThree();
   const sizes = useMemo(() => stack(layers.map((layer) => layer.key)), [layers]);
   // As peças repetidas dividem geometria e material; só a posição é própria.
-  const objects = useMemo(() => layers.map(({ id, key }) => ({ id, object: nodes[key]?.clone() })), [layers, nodes]);
+  const objects = useMemo(
+    () =>
+      layers.map((layer, i) => {
+        const source = nodes[layer.key];
+        const object = source && translucent(source).clone();
+        object?.traverse((node) => Object.assign(node, { castShadow: true, receiveShadow: true }));
+        return { id: layer.id, object, loose: settle(layer, layers[i - 1]) };
+      }),
+    [layers, nodes],
+  );
   const groups = useRef(new Map<string, { group: Group; speed: number }>());
   // A abertura e o quadro vêm do CSS (stage.css): textos, imagens e 3D seguem a mesma transição.
   const css = useMemo(() => getComputedStyle(gl.domElement), [gl]);
@@ -89,7 +100,7 @@ function Burger({ layers, turn, drop, paused, onReady }: Omit<CanvasProps, 'embe
   });
 
   return objects.map(
-    ({ id, object }) =>
+    ({ id, object, loose }) =>
       object && (
         <group
           key={id}
@@ -99,7 +110,10 @@ function Burger({ layers, turn, drop, paused, onReady }: Omit<CanvasProps, 'embe
             else groups.current.delete(id);
           }}
         >
-          <primitive object={object} />
+          {/* Num grupo à parte: a peça já traz do arquivo a sua própria posição e escala. */}
+          <group position={[loose.x, 0, loose.z]} rotation={[loose.tiltX, loose.turn, loose.tiltZ]}>
+            <primitive object={object} />
+          </group>
         </group>
       ),
   );
@@ -226,10 +240,19 @@ export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps)
   return (
     <div ref={wrapper} className="absolute inset-0">
       <Canvas
+        shadows="percentage"
         dpr={MathUtils.lerp(Math.min(ceiling, 0.8), ceiling, quality)}
         frameloop={warm && visible ? 'always' : 'never'}
         camera={{ fov: FOV, near: 1, far: 120, position: [0, 0, 40] }}
-        gl={{ antialias: true, alpha: true, stencil: false, powerPreference: 'high-performance' }}
+        gl={{
+          antialias: true,
+          alpha: true,
+          stencil: false,
+          powerPreference: 'high-performance',
+          // Realces que perdem cor aos poucos, como numa câmera, em vez de estourar no laranja.
+          toneMapping: NeutralToneMapping,
+          toneMappingExposure: EXPOSURE,
+        }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', onLost);
           // Conferir erro de shader obriga a placa a parar e responder; só interessa em desenvolvimento.

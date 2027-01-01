@@ -4,7 +4,9 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Suspense, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import MODEL from '../src/assets/burger.glb?url';
-import { Lights } from '../src/three/lights';
+import { NeutralToneMapping } from 'three';
+import { translucent } from '../src/three/translucent';
+import { EXPOSURE, Lights } from '../src/three/lights';
 import { ELEVATION, FOV, MODEL_KEYS, SPRITE } from '../src/three/burger';
 
 const distance = SPRITE.height / 2 / Math.tan((FOV / 2) * (Math.PI / 180));
@@ -19,7 +21,8 @@ function Shoot() {
     camera.lookAt(0, center, 0);
     const out: Record<string, string> = {};
     for (const key of MODEL_KEYS) {
-      const node = nodes[key]!;
+      const node = translucent(nodes[key]!);
+      node.traverse((part) => Object.assign(part, { castShadow: true, receiveShadow: true }));
       scene.add(node);
       gl.render(scene, camera);
       out[key] = gl.domElement.toDataURL('image/webp', 0.86);
@@ -32,7 +35,12 @@ function Shoot() {
 
 createRoot(document.getElementById('root')!).render(
   <div style={{ width: 800, height: 400 }}>
-    <Canvas dpr={1} camera={{ fov: FOV }} gl={{ preserveDrawingBuffer: true, alpha: true }}>
+    <Canvas
+      dpr={1}
+      camera={{ fov: FOV }}
+      shadows="percentage"
+      gl={{ preserveDrawingBuffer: true, alpha: true, toneMapping: NeutralToneMapping, toneMappingExposure: EXPOSURE }}
+    >
       <Suspense>
         <Lights />
         <Shoot />

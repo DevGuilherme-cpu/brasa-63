@@ -2,7 +2,7 @@ import ENVIRONMENT from '../assets/environment.bin?url';
 import MODEL from '../assets/burger.glb?url';
 
 /** Tamanho aproximado de cada parte, em KB: só define quanto cada uma pesa na barra. */
-const WEIGHT = { model: 1100, environment: 128, code: 270, scene: 150 };
+const WEIGHT = { model: 1620, environment: 128, code: 270, scene: 150 };
 const TOTAL = Object.values(WEIGHT).reduce((a, b) => a + b);
 const done = { model: 0, environment: 0, code: 0, scene: 0 };
 const listeners = new Set<(progress: number) => void>();
