@@ -8,13 +8,15 @@ import {
   type Group,
   type Mesh,
   type MeshStandardMaterial,
+  type Object3D,
   type ShaderMaterial,
   type Texture,
+  WebGLRenderer,
+  type WebGLRendererParameters,
 } from 'three';
 import { FOV, layerY, settle, stack, type Layer } from './burger';
-import MODEL from '../assets/burger.glb?url';
 import { EXPOSURE, Lights } from './lights';
-import { advance } from './load';
+import { advance, MODEL, PHONE } from './load';
 import { translucent } from './translucent';
 
 export interface CanvasProps {
@@ -196,6 +198,18 @@ function Smoke({ paused }: { paused: boolean }) {
   );
 }
 
+/** Devolve a vez ao navegador entre dois trabalhos pesados. */
+const breathe = () => new Promise((next) => setTimeout(next));
+
+/** Cria o WebGL numa tarefa só dele: junto com a montagem da cena, travava o celular. */
+async function createRenderer(props: WebGLRendererParameters) {
+  const gl = new WebGLRenderer({ ...props, stencil: false });
+  // Conferir erro de shader obriga a placa a parar e responder; só interessa em desenvolvimento.
+  gl.debug.checkShaderErrors = import.meta.env.DEV;
+  await breathe();
+  return gl;
+}
+
 /** Compila os shaders e envia as texturas antes do primeiro quadro: a imagem fica na tela e nada trava. */
 function Warmup({ onWarm }: { onWarm: () => void }) {
   const { gl, scene, camera } = useThree();
@@ -203,15 +217,23 @@ function Warmup({ onWarm }: { onWarm: () => void }) {
     let mounted = true;
     void (async () => {
       const textures = new Set<Texture>();
+      const drawn: Object3D[] = [];
       scene.traverse((object) => {
-        const { map, normalMap } = ((object as Mesh).material ?? {}) as MeshStandardMaterial;
+        const { material } = object as Mesh;
+        if (!material) return;
+        drawn.push(object);
+        const { map, normalMap } = material as MeshStandardMaterial;
         if (map) textures.add(map);
         if (normalMap) textures.add(normalMap);
       });
-      // Uma por vez, devolvendo a vez ao navegador: todas juntas travam o toque num celular.
-      for (const texture of textures) {
-        gl.initTexture(texture);
-        await new Promise((next) => setTimeout(next));
+      // Um passo por vez, devolvendo a vez ao navegador: todos juntos travam o toque num celular.
+      const steps = [
+        ...[...textures].map((texture) => () => gl.initTexture(texture)),
+        ...drawn.map((object) => () => gl.compile(object, camera, scene)),
+      ];
+      for (const step of steps) {
+        step();
+        await breathe();
         if (!mounted) return;
       }
       await gl.compileAsync(scene, camera);
@@ -240,23 +262,16 @@ export default function BurgerCanvas({ embers, onLost, ...burger }: CanvasProps)
   return (
     <div ref={wrapper} className="absolute inset-0">
       <Canvas
-        shadows="percentage"
+        shadows={PHONE ? false : 'percentage'}
         dpr={MathUtils.lerp(Math.min(ceiling, 0.8), ceiling, quality)}
         frameloop={warm && visible ? 'always' : 'never'}
         camera={{ fov: FOV, near: 1, far: 120, position: [0, 0, 40] }}
-        gl={{
-          antialias: true,
-          alpha: true,
-          stencil: false,
-          powerPreference: 'high-performance',
-          // Realces que perdem cor aos poucos, como numa câmera, em vez de estourar no laranja.
-          toneMapping: NeutralToneMapping,
-          toneMappingExposure: EXPOSURE,
-        }}
+        gl={(props) => createRenderer(props as WebGLRendererParameters)}
         onCreated={({ gl }) => {
+          // Realces que perdem cor aos poucos, como numa câmera, em vez de estourar no laranja.
+          gl.toneMapping = NeutralToneMapping;
+          gl.toneMappingExposure = EXPOSURE;
           gl.domElement.addEventListener('webglcontextlost', onLost);
-          // Conferir erro de shader obriga a placa a parar e responder; só interessa em desenvolvimento.
-          gl.debug.checkShaderErrors = import.meta.env.DEV;
         }}
       >
         <PerformanceMonitor

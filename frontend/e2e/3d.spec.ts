@@ -76,3 +76,19 @@ test('o botão pausa o giro automático do burger', async ({ page }) => {
   await page.getByRole('button', { name: 'Retomar animação do burger' }).click();
   expect(await turned()).toBe(true);
 });
+
+test('no celular entra só o modelo leve; no computador, só o completo', async ({ browser, baseURL }) => {
+  for (const [hasTouch, expected] of [
+    [true, /burger-celular-/],
+    [false, /burger-(?!celular)/],
+  ] as const) {
+    const context = await browser.newContext({ baseURL, hasTouch, isMobile: hasTouch });
+    const page = await context.newPage();
+    const models = new Set<string>();
+    page.on('request', (request) => request.url().endsWith('.glb') && models.add(request.url()));
+    await page.goto('/monte');
+    await expect(page.locator('.pausa')).toBeVisible();
+    expect([...models]).toEqual([expect.stringMatching(expected)]);
+    await context.close();
+  }
+});

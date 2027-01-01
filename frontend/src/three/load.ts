@@ -1,5 +1,10 @@
 import ENVIRONMENT from '../assets/environment.bin?url';
-import MODEL from '../assets/burger.glb?url';
+import DESKTOP_MODEL from '../assets/burger.glb?url';
+import PHONE_MODEL from '../assets/burger-celular.glb?url';
+
+/** Celular e tablet: modelo e texturas mais leves, sem sombra em tempo real. */
+export const PHONE = matchMedia('(pointer: coarse)').matches;
+export const MODEL = PHONE ? PHONE_MODEL : DESKTOP_MODEL;
 
 /** Tamanho aproximado de cada parte, em KB: só define quanto cada uma pesa na barra. */
 const WEIGHT = { model: 1620, environment: 128, code: 270, scene: 150 };

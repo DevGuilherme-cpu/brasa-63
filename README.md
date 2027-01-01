@@ -56,6 +56,7 @@ Só o Nginx recebe conexões de fora. A API não tem porta publicada, e a do ban
 - **Sem vender o que não tem.** A baixa de estoque e a ocupação das mesas são um único `UPDATE` com condição: com compras simultâneas, o banco aceita uma e recusa a outra.
 - **Repetir não duplica.** Pedido e reserva levam uma chave única. Clique duplo ou queda da rede devolvem o mesmo registro.
 - **3D sem atrasar a página.** Primeiro aparecem imagens do burger; o 3D entra depois, no mesmo lugar. Sem placa de vídeo ou com "reduzir movimento", ficam as imagens.
+- **Celular com modelo próprio.** Mesmas peças, com um terço dos triângulos, texturas menores e sem sombra em tempo real. O preparo da cena é dividido em tarefas curtas, para não travar o toque.
 - **O React não redesenha a cada quadro.** A rolagem escreve variáveis CSS, que textos, imagens e 3D leem juntos.
 - **Limite de requisições em duas camadas.** O Nginx segura rajadas, e o Django conta por IP no PostgreSQL, sem precisar de Redis.
 - **Dados de visitantes duram pouco.** No site público, uma rotina apaga o que tem mais de um dia e repõe o estoque.
@@ -64,20 +65,20 @@ Mais detalhes em [docs/PLANO.md](docs/PLANO.md) e [docs/API.md](docs/API.md).
 
 ## Qualidade
 
-Medido em 31/12/2026, com o site no Docker, num computador com Intel UHD.
+Medido em 01/01/2027, com o site no Docker, num computador com Intel UHD.
 
 | Lighthouse no celular | Desempenho | Acessibilidade | Boas práticas | SEO |
 |---|---|---|---|---|
-| Início (mediana de 3) | 88 | 100 | 100 | 100 |
-| Monte seu burger (mediana de 3) | 93 | 100 | 100 | 100 |
+| Início (mediana de 5) | 94 | 100 | 100 | 100 |
+| Monte seu burger (mediana de 5) | 97 | 100 | 100 | 100 |
 | Cardápio | 98 | 100 | 100 | 100 |
 | Reservas | 100 | 100 | 100 | 100 |
 
-O Lighthouse simula o celular. Nas páginas com 3D, a nota variou de 77 a 94 entre medições. Ainda não houve teste num aparelho real.
+O Lighthouse simula o celular. Nas páginas com 3D, a nota variou de 83 a 98 entre medições. Ainda não houve teste num aparelho real.
 
 - 239 testes de backend, com preço, estoque, lotação e pedidos simultâneos.
-- 9 testes de unidade no frontend.
-- 39 testes de ponta a ponta no navegador, em computador e celular, incluindo falta de internet e 3D.
+- 10 testes de unidade no frontend.
+- 40 testes de ponta a ponta no navegador, em computador e celular, incluindo falta de internet e 3D.
 
 ## Desenvolvimento
 
